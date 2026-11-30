@@ -51,11 +51,30 @@ public class JsonAdditionalPropertiesEnricher : IOpenApiSyntaxNodeEnricher<Class
             return target;
         }
 
+        // A member that shadows an inherited dictionary with "new" exists only to give the dictionary a different
+        // value type. This enricher rewrites every value type to object or object?, so the shadowing member adds no
+        // type information. System.Text.Json also rejects more than one JsonExtensionData member in a class
+        // hierarchy (SYSLIB1035), even when one hides the other. Remove it and keep the inherited dictionary as the
+        // single extension data member. The inherited dictionary's nullability annotation applies to the derived
+        // type as well.
+        var shadowingMembers = members.Where(IsShadowing).ToArray();
+        if (shadowingMembers.Length > 0)
+        {
+            target = target.RemoveNodes(shadowingMembers, SyntaxRemoveOptions.KeepNoTrivia)!;
+            members = target.Members
+                .OfType<PropertyDeclarationSyntax>()
+                .Where(p => p.GetSpecialMemberAnnotation() == SpecialMembers.AdditionalProperties)
+                .ToArray();
+        }
+
         target = target.TrackNodes((IEnumerable<PropertyDeclarationSyntax>) members);
 
         return members.Aggregate(target,
             (current, member) => current.ReplaceNode(current.GetCurrentNode(member)!, AddAttribute(member)));
     }
+
+    private static bool IsShadowing(PropertyDeclarationSyntax property) =>
+        property.Modifiers.Any(SyntaxKind.NewKeyword);
 
     private static PropertyDeclarationSyntax AddAttribute(PropertyDeclarationSyntax property)
     {

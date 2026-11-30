@@ -83,11 +83,19 @@ jobs:
       id: nuget-login
       with:
         user: ${{ secrets.NUGET_USER }}
-    - name: Push to NuGet.org
+    - name: Stage to NuGet.org
       if: ${{ needs.version.outputs.is-release == 'true' }}
       working-directory: ./src/artifacts/package
+      shell: pwsh
+      env:
+        NUGET_API_KEY: ${{ steps.nuget-login.outputs.NUGET_API_KEY }}
+      # Packages are staged into the Yardarm group and published when the group is promoted on NuGet.org.
+      # Sibling .snupkg symbol packages are staged automatically.
       run: |
-        dotnet nuget push **/*.nupkg --api-key ${{ steps.nuget-login.outputs.NUGET_API_KEY }} --source https://api.nuget.org/v3/index.json --skip-duplicate
+        Get-ChildItem -Recurse -Filter *.nupkg | ForEach-Object {
+          dotnet package stage push $_.FullName --source https://api.nuget.org/v3/index.json --group Yardarm
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        }
     - name: Push to GitHub Packages
       if: ${{ startsWith(github.ref, 'refs/pull/') || needs.version.outputs.is-release == 'true' }}
       working-directory: ./src/artifacts/package
@@ -141,11 +149,19 @@ jobs:
       id: nuget-login
       with:
         user: ${{ secrets.NUGET_USER }}
-    - name: Push to NuGet.org
+    - name: Stage to NuGet.org
       if: ${{ needs.version.outputs.is-release == 'true' }}
       working-directory: ./src/artifacts/package
+      shell: pwsh
+      env:
+        NUGET_API_KEY: ${{ steps.nuget-login.outputs.NUGET_API_KEY }}
+      # Packages are staged into the Yardarm group and published when the group is promoted on NuGet.org.
+      # Sibling .snupkg symbol packages are staged automatically.
       run: |
-        dotnet nuget push **/*.nupkg --api-key ${{ steps.nuget-login.outputs.NUGET_API_KEY }} --source https://api.nuget.org/v3/index.json --skip-duplicate
+        Get-ChildItem -Recurse -Filter *.nupkg | ForEach-Object {
+          dotnet package stage push $_.FullName --source https://api.nuget.org/v3/index.json --group Yardarm
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        }
     - name: Push to GitHub Packages
       if: ${{ startsWith(github.ref, 'refs/pull/') || needs.version.outputs.is-release == 'true' }}
       working-directory: ./src/artifacts/package

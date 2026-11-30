@@ -6973,6 +6973,73 @@
           }
         }
       },
+      "InheritedDictionaryAdditionalPropertiesTypedLeaf": {
+        "type": "object",
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/InheritedDictionaryRoot"
+          }
+        ],
+        "properties": {
+          "leafName": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": {
+          "type": "string"
+        }
+      },
+      "InheritedDictionaryUnevaluatedPropertiesTypedLeaf": {
+        "type": "object",
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/InheritedDictionaryRoot"
+          }
+        ],
+        "properties": {
+          "leafName": {
+            "type": "string"
+          }
+        },
+        "unevaluatedProperties": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "InheritedDictionaryAbstractMiddleTypedLeaf": {
+        "type": "object",
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/InheritedDictionaryAbstractMiddle"
+          }
+        ],
+        "properties": {
+          "leafName": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": {
+          "type": "integer"
+        }
+      },
+      "InheritedDictionaryAdditionalPropertiesClosedMiddleTypedLeaf": {
+        "type": "object",
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/InheritedDictionaryAdditionalPropertiesClosedMiddle"
+          }
+        ],
+        "properties": {
+          "leafName": {
+            "type": "string"
+          }
+        },
+        "unevaluatedProperties": {
+          "type": "integer"
+        }
+      },
       "InlineValueDictionaryObject": {
         "type": "object",
         "additionalProperties": {

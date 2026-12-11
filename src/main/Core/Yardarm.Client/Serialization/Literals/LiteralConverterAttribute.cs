@@ -6,7 +6,7 @@ namespace RootNamespace.Serialization.Literals;
 /// <summary>
 /// Specifies a literal converter to use for a type when serializing and deserializing literals.
 /// </summary>
-[AttributeUsage(AttributeTargets.Class | AttributeTargets.Struct, Inherited = false, AllowMultiple = false)]
+[AttributeUsage(AttributeTargets.Class | AttributeTargets.Struct | AttributeTargets.Enum, Inherited = false, AllowMultiple = false)]
 internal class LiteralConverterAttribute : Attribute
 {
     /// <summary>

@@ -55,7 +55,8 @@ public class DictionarySchemaTests
         valueTypeName.Should().EndWith(".MapValue");
 
         mapTree.Should().NotBeNull();
-        var declaration = mapTree!.GetRoot(TestContext.Current.CancellationToken).DescendantNodes().OfType<BaseTypeDeclarationSyntax>().Should()
+        var declaration = mapTree!.GetRoot(TestContext.Current.CancellationToken).DescendantNodes().OfType<BaseTypeDeclarationSyntax>()
+            .Where(p => !IsEnumLiteralConverter(p)).Should()
             .ContainSingle().Subject;
         declaration.Identifier.ValueText.Should().Be("MapValue");
         declaration.GetType().Name.Should().Be(expectedDeclarationKind);
@@ -96,7 +97,8 @@ public class DictionarySchemaTests
         var holder = holderTree!.GetRoot(TestContext.Current.CancellationToken).DescendantNodes().OfType<ClassDeclarationSyntax>()
             .Single(p => p.Identifier.ValueText == "Holder");
 
-        var declaration = holder.Members.OfType<BaseTypeDeclarationSyntax>().Should().ContainSingle().Subject;
+        var declaration = holder.Members.OfType<BaseTypeDeclarationSyntax>()
+            .Where(p => !IsEnumLiteralConverter(p)).Should().ContainSingle().Subject;
         declaration.Identifier.ValueText.Should().Be("MapModelValue");
         declaration.GetType().Name.Should().Be(expectedDeclarationKind);
 
@@ -427,4 +429,8 @@ public class DictionarySchemaTests
         await using var stream = new System.IO.MemoryStream(System.Text.Encoding.UTF8.GetBytes(json));
         return await YardarmOpenApiDocument.LoadAsync(stream, TestContext.Current.CancellationToken);
     }
+
+    // Closed enums are generated with a sibling literal converter class
+    private static bool IsEnumLiteralConverter(BaseTypeDeclarationSyntax declaration) =>
+        declaration is ClassDeclarationSyntax && declaration.Identifier.ValueText.EndsWith("LiteralConverter");
 }

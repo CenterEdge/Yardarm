@@ -280,6 +280,10 @@ public static class LocatedOpenApiElementExtensions
         /// Gets all operation parameters including parameters defined on the path, if applicable.
         /// Duplicates are treated as overrides and the operation parameter is returned.
         /// </summary>
+        /// <remarks>
+        /// Parameters defined on the path are located as children of the operation. Each operation
+        /// declares the types for their inline schemas in its own request class.
+        /// </remarks>
         public IEnumerable<ILocatedOpenApiElement<IOpenApiParameter>> GetAllParameters()
         {
             var parameters = operation.GetParameters();
@@ -289,7 +293,8 @@ public static class LocatedOpenApiElementExtensions
                 // Note that DistinctBy returns the first encountered match, so the fact that operation
                 // parameters are first means they will be returned in favor of path parameters
                 parameters = parameters
-                    .Concat(pathItem.GetParameters())
+                    .Concat(pathItem.Element.Parameters
+                        .Select(p => operation.CreateChild(p, p.Name ?? string.Empty)))
                     .DistinctBy(p => p.Key, StringComparer.Ordinal);
             }
 

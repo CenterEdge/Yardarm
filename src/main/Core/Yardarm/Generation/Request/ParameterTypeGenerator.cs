@@ -57,8 +57,20 @@ namespace Yardarm.Generation.Request
         }
 
         public override QualifiedNameSyntax GetChildName<TChild>(ILocatedOpenApiElement<TChild> child,
-            NameKind nameKind) =>
-            QualifiedName((NameSyntax)TypeInfo.Name, IdentifierName(
-                Context.NameFormatterSelector.GetFormatter(nameKind).Format(child.Key + "-Model")));
+            NameKind nameKind)
+        {
+            INameFormatter formatter = Context.NameFormatterSelector.GetFormatter(nameKind);
+
+            if (Element.Parent is ILocatedOpenApiElement<OpenApiOperation> && Parent is not null)
+            {
+                // An inline operation parameter has no type of its own. Its schema's members are
+                // declared nested in the request class, so name them relative to that class.
+                return QualifiedName((NameSyntax)Parent.TypeInfo.Name, IdentifierName(
+                    formatter.Format(Element.Key + "-Model")));
+            }
+
+            return QualifiedName((NameSyntax)TypeInfo.Name, IdentifierName(
+                formatter.Format(child.Key + "-Model")));
+        }
     }
 }

@@ -18,6 +18,14 @@ public static class OpenApiSchemaTypeExtensions
             schema.Type.HasValue && (schema.Type.Value & ~JsonSchemaType.Null) == type;
 
         /// <summary>
+        /// Gets whether the schema's Type, ignoring the Null flag, is a primitive type:
+        /// string, number, integer, or boolean.
+        /// </summary>
+        public bool IsPrimitive =>
+            schema.IsType(JsonSchemaType.String) || schema.IsType(JsonSchemaType.Number)
+            || schema.IsType(JsonSchemaType.Integer) || schema.IsType(JsonSchemaType.Boolean);
+
+        /// <summary>
         /// Gets whether the schema's Type includes the Null flag.
         /// </summary>
         public bool Nullable =>

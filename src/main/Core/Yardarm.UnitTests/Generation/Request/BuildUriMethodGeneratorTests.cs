@@ -1,0 +1,168 @@
+using System;
+using System.Linq;
+using FluentAssertions;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.OpenApi;
+using Microsoft.OpenApi.Reader;
+using Xunit;
+using Yardarm.Generation;
+using Yardarm.Generation.Request;
+using Yardarm.Names;
+using Yardarm.Spec;
+
+namespace Yardarm.UnitTests.Generation.Request;
+
+public class BuildUriMethodGeneratorTests
+{
+    private const string ColorSchema = """
+        {
+          "type": "object",
+          "properties": {
+            "r": { "type": "integer", "format": "int32" },
+            "label": { "type": "string" },
+            "nested": { "type": "object", "properties": { "x": { "type": "string" } } },
+            "tags": { "type": "array", "items": { "type": "string" } }
+          }
+        }
+        """;
+
+    private const string ColorProperties =
+        "Color is null ? null : new global::System.Collections.Generic.KeyValuePair<string, string?>[] " +
+        "{ new global::System.Collections.Generic.KeyValuePair<string, string?>(\"r\", " +
+        "Yardarm.Sdk.Serialization.QueryStringBuilder.SerializeProperty(Color.R, \"int32\")), " +
+        "new global::System.Collections.Generic.KeyValuePair<string, string?>(\"label\", " +
+        "Yardarm.Sdk.Serialization.QueryStringBuilder.SerializeProperty(Color.Label, null)) }";
+
+    [Theory]
+    [InlineData("\"style\": \"form\", \"explode\": true", "true", ",")]
+    [InlineData("\"style\": \"form\", \"explode\": false", "false", ",")]
+    [InlineData("\"style\": \"spaceDelimited\", \"explode\": false", "false", "%20")]
+    [InlineData("\"style\": \"spaceDelimited\", \"explode\": true", "false", "%20")]
+    [InlineData("\"style\": \"pipeDelimited\", \"explode\": false", "false", "|")]
+    [InlineData("\"style\": \"pipeDelimited\", \"explode\": true", "false", "|")]
+    public void Generate_ObjectQueryParameter_AppendsObject(string styleAndExplode, string explode, string delimiter)
+    {
+        // Act
+
+        string[] result = GenerateBody($$"""
+            { "name": "color", "in": "query", {{styleAndExplode}}, "schema": { "$ref": "#/components/schemas/Color" } }
+            """);
+
+        // Assert
+
+        result.Should().Contain(
+            $"queryStringBuilder.AppendObject(\"color\", {ColorProperties}, {explode}, \"{delimiter}\", false, null);");
+    }
+
+    [Fact]
+    public void Generate_ObjectQueryParameterDefaultStyle_ExplodesAsForm()
+    {
+        // Act
+
+        string[] result = GenerateBody("""
+            { "name": "color", "in": "query", "schema": { "$ref": "#/components/schemas/Color" } }
+            """);
+
+        // Assert
+
+        result.Should().Contain(
+            $"queryStringBuilder.AppendObject(\"color\", {ColorProperties}, true, \",\", false, null);");
+    }
+
+    [Fact]
+    public void Generate_ObjectQueryParameterAllowReserved_PassesAllowReserved()
+    {
+        // Act
+
+        string[] result = GenerateBody("""
+            { "name": "color", "in": "query", "style": "pipeDelimited", "allowReserved": true, "schema": { "$ref": "#/components/schemas/Color" } }
+            """);
+
+        // Assert
+
+        result.Should().Contain(
+            $"queryStringBuilder.AppendObject(\"color\", {ColorProperties}, false, \"|\", true, null);");
+    }
+
+    [Fact]
+    public void Generate_DictionaryQueryParameter_AppendsDictionaryWithFormat()
+    {
+        // Act
+
+        string[] result = GenerateBody("""
+            { "name": "dates", "in": "query", "style": "spaceDelimited", "schema": { "type": "object", "additionalProperties": { "type": "string", "format": "date" } } }
+            """);
+
+        // Assert
+
+        result.Should().Contain("queryStringBuilder.AppendObject(\"dates\", Dates, false, \"%20\", false, \"date\");");
+    }
+
+    [Fact]
+    public void Generate_PrimitiveQueryParameter_AppendsPrimitive()
+    {
+        // Act
+
+        string[] result = GenerateBody("""
+            { "name": "count", "in": "query", "style": "form", "schema": { "type": "integer", "format": "int32" } }
+            """);
+
+        // Assert
+
+        result.Should().Contain("queryStringBuilder.AppendPrimitive(\"count\", Count, false, \"int32\");");
+    }
+
+    [Theory]
+    [InlineData("spaceDelimited", "%20")]
+    [InlineData("pipeDelimited", "|")]
+    [InlineData("form", ",")]
+    public void Generate_ArrayQueryParameter_AppendsList(string style, string delimiter)
+    {
+        // Act
+
+        string[] result = GenerateBody($$"""
+            { "name": "ids", "in": "query", "style": "{{style}}", "explode": false, "schema": { "type": "array", "items": { "type": "string" } } }
+            """);
+
+        // Assert
+
+        result.Should().Contain($"queryStringBuilder.AppendList(\"ids\", Ids, false, \"{delimiter}\", false, null);");
+    }
+
+    private static string[] GenerateBody(string parameter)
+    {
+        string documentText = $$"""
+            {
+              "openapi": "3.1.0",
+              "info": { "title": "Test", "version": "1.0" },
+              "components": { "schemas": { "Color": {{ColorSchema}} } },
+              "paths": {
+                "/things": {
+                  "get": {
+                    "operationId": "getThings",
+                    "parameters": [ {{parameter}} ],
+                    "responses": { "204": { "description": "No content" } }
+                  }
+                }
+              }
+            }
+            """;
+
+        OpenApiDocument document = OpenApiDocument.Parse(documentText, "json", new OpenApiReaderSettings()).Document;
+        IServiceProvider serviceProvider = new YardarmGenerationSettings().BuildServiceProvider(document);
+        var operation = document.Paths.ToLocatedElements().GetOperations().Single();
+
+        var generator = new BuildUriMethodGenerator(
+            serviceProvider.GetRequiredService<GenerationContext>(),
+            serviceProvider.GetRequiredService<ISerializationNamespace>(),
+            serviceProvider.GetRequiredService<IRequestsNamespace>());
+
+        var method = (MethodDeclarationSyntax)generator.Generate(operation, null).Single();
+
+        return method.Body!.Statements
+            .Select(p => p.NormalizeWhitespace().ToFullString())
+            .ToArray();
+    }
+}

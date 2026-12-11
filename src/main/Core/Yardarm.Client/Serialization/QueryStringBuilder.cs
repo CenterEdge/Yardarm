@@ -90,6 +90,73 @@ internal ref struct QueryStringBuilder(string uri)
         }
     }
 
+    /// <summary>
+    /// Append an object as a set of key/value pairs.
+    /// </summary>
+    /// <typeparam name="T">Type of property values.</typeparam>
+    /// <param name="name">Name of the query parameter. Should be URL encoded.</param>
+    /// <param name="properties">Property names and values to serialize.</param>
+    /// <param name="explode">If true, add a separate query parameter for each property, named by the property key.</param>
+    /// <param name="delimiter">If <paramref name="explode"/> is <c>false</c>, this string separates each key and value.</param>
+    /// <param name="allowReserved">If true, do not URL encode RFC 3986 reserved characters in the serialized values, or in the keys when not exploded. See <see cref="EscapeAllowReserved(string)"/>.</param>
+    /// <param name="format">Open API format specifier, i.e. "date" or "date-time".</param>
+    /// <remarks>
+    /// Null values are ignored. Also, <paramref name="delimiter"/> is not url-encoded, special characters should be encoded in advance.
+    /// When exploded, property keys are always URL encoded since they become query parameter names.
+    /// </remarks>
+    public void AppendObject<T>(string name, IEnumerable<KeyValuePair<string, T>>? properties, bool explode, string delimiter, bool allowReserved, string? format = null)
+    {
+        if (properties is null)
+        {
+            return;
+        }
+
+        if (explode)
+        {
+            foreach (KeyValuePair<string, T> property in properties)
+            {
+                if (property.Value is not null)
+                {
+                    Append(Uri.EscapeDataString(property.Key), EscapeValue(property.Value, allowReserved, format));
+                }
+            }
+        }
+        else
+        {
+            bool first = true;
+            foreach (KeyValuePair<string, T> property in properties)
+            {
+                if (property.Value is not null)
+                {
+                    if (first)
+                    {
+                        // Delay appending the parameter name so objects without values are omitted
+                        Append(name, "");
+                        first = false;
+                    }
+                    else
+                    {
+                        _stringBuilder.Append(delimiter);
+                    }
+
+                    _stringBuilder.Append(Escape(property.Key, allowReserved));
+                    _stringBuilder.Append(delimiter);
+                    _stringBuilder.Append(EscapeValue(property.Value, allowReserved, format));
+                }
+            }
+        }
+    }
+
+    /// <summary>
+    /// Serialize a property value for use with <see cref="AppendObject{T}"/>.
+    /// </summary>
+    /// <typeparam name="T">Type of the value.</typeparam>
+    /// <param name="value">Value to serialize.</param>
+    /// <param name="format">Open API format specifier, i.e. "date" or "date-time".</param>
+    /// <returns>The serialized value, or <c>null</c> if <paramref name="value"/> is <c>null</c>.</returns>
+    public static string? SerializeProperty<T>(T value, string? format = null) =>
+        value is null ? null : LiteralSerializer.Serialize(value, format);
+
     private void Append(string name, string value)
     {
         if (_hasFirstParameter)

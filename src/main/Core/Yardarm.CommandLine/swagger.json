@@ -6716,6 +6716,11 @@
                     "type": "string"
                   }
                 }
+              },
+              "X-Untyped": {
+                "schema": {
+                  "type": "array"
+                }
               }
             }
           }

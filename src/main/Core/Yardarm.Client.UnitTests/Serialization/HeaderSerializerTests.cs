@@ -327,6 +327,32 @@ namespace Yardarm.Client.UnitTests.Serialization
             result.Should().BeEquivalentTo([1, 3, 5]);
         }
 
+        [Fact]
+        public void DeserializeList_ListOfObjects_ReturnsStrings()
+        {
+            // Act
+
+            List<object?> result = HeaderSerializer.DeserializeList<object?>(
+                ["abc", "3", "2026-12-11"]);
+
+            // Assert
+
+            result.Should().Equal("abc", "3", "2026-12-11");
+        }
+
+        [Fact]
+        public void DeserializePrimitive_Object_ReturnsString()
+        {
+            // Act
+
+            object? result = HeaderSerializer.DeserializePrimitive<object?>(
+                ["abc", "def"]);
+
+            // Assert
+
+            result.Should().Be("abc,def");
+        }
+
         #endregion
     }
 }

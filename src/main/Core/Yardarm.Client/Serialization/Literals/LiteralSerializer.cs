@@ -85,6 +85,13 @@ public static class LiteralSerializer
             return default;
         }
 
+        // A schema without a type, such as array items without an items schema, has nothing to parse
+        // the value into, so keep the raw string
+        if (typeof(T) == typeof(object))
+        {
+            return (T)(object)value;
+        }
+
         // Fallback logic to cover enums, which generally aren't explicitly registered
         if (typeof(T).IsEnum)
         {

@@ -142,18 +142,43 @@ public class AddHeadersMethodGeneratorTests
         result.Should().Contain("DeserializeAsync<").And.NotContain("DeserializeSequenceAsync<");
     }
 
+    [Theory]
+    [InlineData("""{ "type": "string", "format": "date" }""", "SerializePrimitive", "\"date\"")]
+    [InlineData("""{ "type": "integer", "format": "int32" }""", "SerializePrimitive", "\"int32\"")]
+    [InlineData("""{ "type": "array", "items": { "type": "string", "format": "date" } }""", "SerializeList", "\"date\"")]
+    [InlineData("""{ "type": "array", "items": { "$ref": "#/components/schemas/Date" } }""", "SerializeList", "\"date\"")]
+    [InlineData("""{ "$ref": "#/components/schemas/DateList" }""", "SerializeList", "\"date\"")]
+    [InlineData("""{ "type": "array", "format": "ignored", "items": { "type": "string" } }""", "SerializeList", "null")]
+    [InlineData("""{ "type": "array" }""", "SerializeList", "null")]
+    public void Generate_HeaderParameter_SerializesWithSchemaFormat(string schemaJson, string expectedMethod,
+        string expectedFormat)
+    {
+        string[] result = GenerateHeaders(schemaJson);
+
+        result.Should().ContainSingle().Which.Should()
+            .StartWith("requestMessage.Headers.Add(\"X-Value\", ")
+            .And.EndWith($".HeaderSerializer.{expectedMethod}(XValue, {expectedFormat}));");
+    }
+
     private static (OpenApiDocument Document, IServiceProvider ServiceProvider, PriorityMediaTypeSelector Selector, ILocatedOpenApiElement<OpenApiOperation> Operation) Load(
-        string responses)
+        string responses, string parameters = "[]")
     {
         string documentText = $$"""
             {
               "openapi": "3.2.0",
               "info": { "title": "Test", "version": "1.0" },
-              "components": { "schemas": { "Thing": { "type": "object", "properties": { "id": { "type": "integer" } } } } },
+              "components": {
+                "schemas": {
+                  "Thing": { "type": "object", "properties": { "id": { "type": "integer" } } },
+                  "Date": { "type": "string", "format": "date" },
+                  "DateList": { "type": "array", "items": { "$ref": "#/components/schemas/Date" } }
+                }
+              },
               "paths": {
                 "/things": {
                   "get": {
                     "operationId": "getThings",
+                    "parameters": {{parameters}},
                     "responses": { {{responses}} }
                   }
                 }
@@ -168,9 +193,21 @@ public class AddHeadersMethodGeneratorTests
         return (document, serviceProvider, new PriorityMediaTypeSelector(new StubSerializerSelector()), operation);
     }
 
-    private static string[] GenerateAccept(string responses)
+    private static string[] GenerateAccept(string responses) =>
+        GenerateStatements(responses);
+
+    private static string[] GenerateHeaders(string schemaJson) =>
+        GenerateStatements(
+            """
+            "204": { "description": "No Content" }
+            """,
+            $$"""[ { "name": "X-Value", "in": "header", "required": true, "schema": {{schemaJson}} } ]""")
+            .Where(p => p.Contains("HeaderSerializer"))
+            .ToArray();
+
+    private static string[] GenerateStatements(string responses, string parameters = "[]")
     {
-        var (_, serviceProvider, selector, operation) = Load(responses);
+        var (_, serviceProvider, selector, operation) = Load(responses, parameters);
 
         var generator = new AddHeadersMethodGenerator(
             serviceProvider.GetRequiredService<IRequestsNamespace>(),

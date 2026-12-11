@@ -6636,6 +6636,91 @@
           }
         ]
       }
+    },
+    "/api/v1/headerlists": {
+      "get": {
+        "tags": [
+          "HeaderLists"
+        ],
+        "summary": "Echo list headers, to cover array request and response headers.",
+        "operationId": "echoHeaderLists",
+        "parameters": [
+          {
+            "name": "X-Dates",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "date"
+              }
+            }
+          },
+          {
+            "name": "X-Ref-Dates",
+            "in": "header",
+            "schema": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/LocalDate"
+              }
+            }
+          },
+          {
+            "name": "X-Counts",
+            "in": "header",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "format": "int32"
+              }
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content",
+            "headers": {
+              "X-Dates": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "format": "date"
+                  }
+                }
+              },
+              "X-Ref-Dates": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LocalDate"
+                  }
+                }
+              },
+              "X-Counts": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "format": "int32"
+                  }
+                }
+              },
+              "X-Names": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {

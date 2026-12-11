@@ -149,7 +149,8 @@ public class AddHeadersMethodGenerator(
                     ArgumentList(SeparatedList(
                     [
                         Argument(IdentifierName(propertyName)),
-                        Argument(SyntaxHelpers.StringLiteral(headerParameter.Schema?.Format))
+                        // Each item is serialized on its own, so it takes the item format
+                        Argument(SyntaxHelpers.StringLiteral(headerParameter.Schema?.Items?.Format))
                     ])));
             }
             else

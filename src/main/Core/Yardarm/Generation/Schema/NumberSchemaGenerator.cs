@@ -23,9 +23,29 @@ namespace Yardarm.Generation.Schema
         private static YardarmTypeInfo Long => s_long ??= new YardarmTypeInfo(
             PredefinedType(Token(SyntaxKind.LongKeyword)), NameKind.Struct, isGenerated: false);
 
+        private static YardarmTypeInfo? s_uint;
+        private static YardarmTypeInfo UInt => s_uint ??= new YardarmTypeInfo(
+            PredefinedType(Token(SyntaxKind.UIntKeyword)), NameKind.Struct, isGenerated: false);
+
+        private static YardarmTypeInfo? s_ulong;
+        private static YardarmTypeInfo ULong => s_ulong ??= new YardarmTypeInfo(
+            PredefinedType(Token(SyntaxKind.ULongKeyword)), NameKind.Struct, isGenerated: false);
+
+        private static YardarmTypeInfo? s_short;
+        private static YardarmTypeInfo Short => s_short ??= new YardarmTypeInfo(
+            PredefinedType(Token(SyntaxKind.ShortKeyword)), NameKind.Struct, isGenerated: false);
+
+        private static YardarmTypeInfo? s_ushort;
+        private static YardarmTypeInfo UShort => s_ushort ??= new YardarmTypeInfo(
+            PredefinedType(Token(SyntaxKind.UShortKeyword)), NameKind.Struct, isGenerated: false);
+
         private static YardarmTypeInfo? s_byte;
         private static YardarmTypeInfo Byte => s_byte ??= new YardarmTypeInfo(
             PredefinedType(Token(SyntaxKind.ByteKeyword)), NameKind.Struct, isGenerated: false);
+
+        private static YardarmTypeInfo? s_sbyte;
+        private static YardarmTypeInfo SByte => s_sbyte ??= new YardarmTypeInfo(
+            PredefinedType(Token(SyntaxKind.SByteKeyword)), NameKind.Struct, isGenerated: false);
 
         private static YardarmTypeInfo? s_decimal;
         private static YardarmTypeInfo Decimal => s_decimal ??= new YardarmTypeInfo(
@@ -46,7 +66,14 @@ namespace Yardarm.Generation.Schema
             {
                 "int32" or "integer" or "int" => Integer,
                 "int64" => Long,
-                "byte" => Byte,
+                // int8, uint8, int16 and uint16 are in the OpenAPI Format Registry. uint32 and uint64 are not,
+                // but Microsoft.AspNetCore.OpenApi writes them for uint and ulong members.
+                "uint32" => UInt,
+                "uint64" => ULong,
+                "int16" => Short,
+                "uint16" => UShort,
+                "byte" or "uint8" => Byte,
+                "int8" => SByte,
                 "decimal" when Element.Element.IsType(JsonSchemaType.Number) => Decimal,
                 "float" when Element.Element.IsType(JsonSchemaType.Number) => Float,
                 _ when Element.Element.IsType(JsonSchemaType.Integer) => Long,

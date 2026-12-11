@@ -6809,10 +6809,328 @@
           }
         }
       }
+    },
+    "/api/v1/integerformats/{int8}/{uint8}": {
+      "post": {
+        "tags": [
+          "IntegerFormats"
+        ],
+        "summary": "Echo integer values of every size, to cover the integer formats.",
+        "operationId": "echoIntegerFormats",
+        "parameters": [
+          {
+            "name": "int8",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int8"
+            }
+          },
+          {
+            "name": "uint8",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "uint8"
+            }
+          },
+          {
+            "name": "int16",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int16"
+            }
+          },
+          {
+            "name": "uint16",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "uint16"
+            }
+          },
+          {
+            "name": "uint32List",
+            "in": "query",
+            "explode": true,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "format": "uint32"
+              }
+            }
+          },
+          {
+            "name": "uint64",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/IntegerFormatsUInt64"
+            }
+          },
+          {
+            "name": "X-Int16",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int16"
+            }
+          },
+          {
+            "name": "X-UInt16-List",
+            "in": "header",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "format": "uint16"
+              }
+            }
+          },
+          {
+            "name": "X-UInt8",
+            "in": "header",
+            "schema": {
+              "$ref": "#/components/schemas/IntegerFormatsUInt8"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IntegerFormats"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {
+              "X-Int8": {
+                "schema": {
+                  "type": "integer",
+                  "format": "int8"
+                }
+              },
+              "X-UInt32": {
+                "schema": {
+                  "type": "integer",
+                  "format": "uint32"
+                }
+              },
+              "X-Int16-List": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/IntegerFormatsInt16"
+                  }
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntegerFormats"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
+      "IntegerFormats": {
+        "required": [
+          "int8",
+          "uint8",
+          "int16",
+          "uint16",
+          "int32",
+          "uint32",
+          "int64",
+          "uint64"
+        ],
+        "type": "object",
+        "properties": {
+          "int8": {
+            "type": "integer",
+            "format": "int8"
+          },
+          "uint8": {
+            "type": "integer",
+            "format": "uint8"
+          },
+          "int16": {
+            "type": "integer",
+            "format": "int16"
+          },
+          "uint16": {
+            "type": "integer",
+            "format": "uint16"
+          },
+          "int32": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "uint32": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "int64": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "uint64": {
+            "type": "integer",
+            "format": "uint64"
+          },
+          "nullableInt8": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int8"
+          },
+          "nullableUint8": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "uint8"
+          },
+          "nullableInt16": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int16"
+          },
+          "nullableUint16": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "uint16"
+          },
+          "nullableInt32": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "nullableUint32": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "uint32"
+          },
+          "nullableInt64": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "nullableUint64": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "uint64"
+          },
+          "int8List": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int8"
+            }
+          },
+          "uint8List": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "uint8"
+            }
+          },
+          "int16List": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int16"
+            }
+          },
+          "uint16List": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "uint16"
+            }
+          },
+          "int32List": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          "uint32List": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "uint32"
+            }
+          },
+          "int64List": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          "uint64List": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "uint64"
+            }
+          }
+        }
+      },
+      "IntegerFormatsInt8": {
+        "type": "integer",
+        "format": "int8"
+      },
+      "IntegerFormatsUInt8": {
+        "type": "integer",
+        "format": "uint8"
+      },
+      "IntegerFormatsInt16": {
+        "type": "integer",
+        "format": "int16"
+      },
+      "IntegerFormatsUInt16": {
+        "type": "integer",
+        "format": "uint16"
+      },
+      "IntegerFormatsUInt32": {
+        "type": "integer",
+        "format": "uint32"
+      },
+      "IntegerFormatsUInt64": {
+        "type": "integer",
+        "format": "uint64"
+      },
       "LocalDate": {
         "type": "string",
         "format": "date"

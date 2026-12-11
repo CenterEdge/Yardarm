@@ -159,14 +159,25 @@ internal ref struct QueryStringBuilder(string uri)
     /// boxed booleans and date/time values are serialized with their typed literal converter so they match
     /// declared properties of the same type.
     /// </remarks>
-    public static string? SerializeProperty<T>(T value, string? format = null) =>
-        value switch
+    public static string? SerializeProperty<T>(T value, string? format = null)
+    {
+        if (value is null)
         {
-            null => null,
-            object boxed when typeof(T) == typeof(object) => SerializeBoxed(boxed, format),
-            _ => LiteralSerializer.Serialize(value, format)
-        };
+            return null;
+        }
 
+        // typeof(T) is a JIT-time constant, so this branch is removed for every other T and value types are
+        // never boxed. When T is object the value is already boxed and the cast is a no-op.
+        if (typeof(T) == typeof(object))
+        {
+            return SerializeBoxed((object)value, format);
+        }
+
+        return LiteralSerializer.Serialize(value, format);
+    }
+
+    // The literal converter is selected by the static type, so a boxed value must be unboxed to its runtime
+    // type to use its typed converter.
     private static string SerializeBoxed(object value, string? format) =>
         value switch
         {

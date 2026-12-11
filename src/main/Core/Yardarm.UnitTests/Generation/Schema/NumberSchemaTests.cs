@@ -37,13 +37,15 @@ public class NumberSchemaTests
         { "number", "float", "float" },
         { "number", "decimal", "decimal" },
         { "number", "unknown", "double" },
-        // Sized integer formats apply only to integer schemas
-        { "number", "int8", "double" },
-        { "number", "uint8", "double" },
-        { "number", "int16", "double" },
-        { "number", "uint16", "double" },
-        { "number", "uint32", "double" },
-        { "number", "uint64", "double" },
+        // Integer formats apply to the number data type, which includes integer
+        { "number", "int8", "sbyte" },
+        { "number", "uint8", "byte" },
+        { "number", "int16", "short" },
+        { "number", "uint16", "ushort" },
+        { "number", "int32", "int" },
+        { "number", "uint32", "uint" },
+        { "number", "int64", "long" },
+        { "number", "uint64", "ulong" },
     };
 
     [Theory]

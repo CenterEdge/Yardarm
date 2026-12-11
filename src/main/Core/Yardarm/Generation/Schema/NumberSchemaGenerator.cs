@@ -66,16 +66,14 @@ namespace Yardarm.Generation.Schema
             {
                 "int32" or "integer" or "int" => Integer,
                 "int64" => Long,
-                // int8, uint8, int16 and uint16 are in the OpenAPI Format Registry. uint32 and uint64 are not,
-                // but Microsoft.AspNetCore.OpenApi writes them for uint and ulong members. They apply only to
-                // integer schemas, so number schemas with these formats keep generating double.
-                "uint32" when Element.Element.IsType(JsonSchemaType.Integer) => UInt,
-                "uint64" when Element.Element.IsType(JsonSchemaType.Integer) => ULong,
-                "int16" when Element.Element.IsType(JsonSchemaType.Integer) => Short,
-                "uint16" when Element.Element.IsType(JsonSchemaType.Integer) => UShort,
-                "uint8" when Element.Element.IsType(JsonSchemaType.Integer) => Byte,
-                "int8" when Element.Element.IsType(JsonSchemaType.Integer) => SByte,
-                "byte" => Byte,
+                // The OpenAPI Format Registry defines these sized integer formats for the number data type,
+                // which includes integer, so like int32 and int64 they apply to both number and integer schemas.
+                "uint32" => UInt,
+                "uint64" => ULong,
+                "int16" => Short,
+                "uint16" => UShort,
+                "byte" or "uint8" => Byte,
+                "int8" => SByte,
                 "decimal" when Element.Element.IsType(JsonSchemaType.Number) => Decimal,
                 "float" when Element.Element.IsType(JsonSchemaType.Number) => Float,
                 _ when Element.Element.IsType(JsonSchemaType.Integer) => Long,

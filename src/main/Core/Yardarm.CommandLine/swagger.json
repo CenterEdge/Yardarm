@@ -509,6 +509,89 @@
         }
       }
     },
+    "/api/v1/activities/search": {
+      "get": {
+        "tags": [
+          "Activities"
+        ],
+        "operationId": "searchActivities",
+        "parameters": [
+          {
+            "name": "range",
+            "in": "query",
+            "description": "Form style, exploded by default: ?minCapacity=1&maxCapacity=10",
+            "schema": {
+              "$ref": "#/components/schemas/ActivitySearchRange"
+            }
+          },
+          {
+            "name": "formRange",
+            "in": "query",
+            "description": "Form style, not exploded: ?formRange=minCapacity,1,maxCapacity,10",
+            "style": "form",
+            "explode": false,
+            "schema": {
+              "$ref": "#/components/schemas/ActivitySearchRange"
+            }
+          },
+          {
+            "name": "spaceRange",
+            "in": "query",
+            "description": "Space delimited: ?spaceRange=minCapacity%201%20maxCapacity%2010",
+            "style": "spaceDelimited",
+            "schema": {
+              "$ref": "#/components/schemas/ActivitySearchRange"
+            }
+          },
+          {
+            "name": "pipeRange",
+            "in": "query",
+            "description": "Pipe delimited, explode is ignored: ?pipeRange=minCapacity|1|maxCapacity|10",
+            "style": "pipeDelimited",
+            "explode": true,
+            "schema": {
+              "$ref": "#/components/schemas/ActivitySearchRange"
+            }
+          },
+          {
+            "name": "reservedRange",
+            "in": "query",
+            "description": "Pipe delimited with reserved characters left unencoded",
+            "style": "pipeDelimited",
+            "allowReserved": true,
+            "schema": {
+              "$ref": "#/components/schemas/ActivitySearchRange"
+            }
+          },
+          {
+            "name": "ratings",
+            "in": "query",
+            "description": "Space delimited dictionary: ?ratings=fun%205%20value%204",
+            "style": "spaceDelimited",
+            "schema": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "integer",
+                "format": "int32"
+              }
+            }
+          },
+          {
+            "name": "scores",
+            "in": "query",
+            "description": "Form explode with declared and additional properties: ?minScore=3&fun=5&value=4",
+            "schema": {
+              "$ref": "#/components/schemas/ActivitySearchScores"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
     "/api/v1/activities/{id}/starttimes": {
       "get": {
         "tags": [
@@ -6643,6 +6726,57 @@
       "LocalDate": {
         "type": "string",
         "format": "date"
+      },
+      "ActivitySearchScores": {
+        "type": "object",
+        "properties": {
+          "minScore": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": {
+          "type": "integer",
+          "format": "int32"
+        }
+      },
+      "ActivitySearchRange": {
+        "type": "object",
+        "description": "Object query parameter. Nested objects and arrays are not serialized to the query string.",
+        "properties": {
+          "minCapacity": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "maxCapacity": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "category": {
+            "type": "string"
+          },
+          "startDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "location": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              }
+            }
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
       },
       "NullableOneOfInlineReference": {
         "type": "object",

@@ -946,6 +946,30 @@ namespace Yardarm.Client.UnitTests.Serialization
         }
 
         [Fact]
+        public void Deserialize_Object_ReturnsString()
+        {
+            // Act
+
+            object? result = LiteralSerializer.Deserialize<object>("105");
+
+            // Assert
+
+            result.Should().BeOfType<string>().Which.Should().Be("105");
+        }
+
+        [Fact]
+        public void Deserialize_ObjectNull_ReturnsNull()
+        {
+            // Act
+
+            object? result = LiteralSerializer.Deserialize<object?>(null);
+
+            // Assert
+
+            result.Should().BeNull();
+        }
+
+        [Fact]
         public void Deserialize_Long_ReturnsString()
         {
             // Act

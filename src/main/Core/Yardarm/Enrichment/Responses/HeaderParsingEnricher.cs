@@ -78,23 +78,27 @@ namespace Yardarm.Enrichment.Responses
             {
                 ILocatedOpenApiElement<IOpenApiSchema> schemaElement = header.GetSchemaOrDefault();
 
-                TypeSyntax typeName = _context.TypeGeneratorRegistry.Get(schemaElement).TypeInfo.Name;
-
                 InvocationExpressionSyntax deserializeExpression;
                 if (schemaElement.Element.IsType(JsonSchemaType.Array))
                 {
+                    // DeserializeList<T> returns List<T>, so it takes the item type and the item format
+                    ILocatedOpenApiElement<IOpenApiSchema> itemSchemaElement = schemaElement.GetItemSchemaOrDefault();
+                    TypeSyntax itemTypeName = _context.TypeGeneratorRegistry.Get(itemSchemaElement).TypeInfo.Name;
+
                     deserializeExpression = InvocationExpression(MemberAccessExpression(SyntaxKind.SimpleMemberAccessExpression,
                             _serializationNamespace.HeaderSerializer,
                             GenericName("DeserializeList")
-                                .AddTypeArgumentListArguments(typeName)),
+                                .AddTypeArgumentListArguments(itemTypeName)),
                         ArgumentList(SeparatedList(new []
                         {
                             Argument(valuesName),
-                            Argument(SyntaxHelpers.StringLiteral(schemaElement.Element.Format))
+                            Argument(SyntaxHelpers.StringLiteral(itemSchemaElement.Element.Format))
                         })));
                 }
                 else
                 {
+                    TypeSyntax typeName = _context.TypeGeneratorRegistry.Get(schemaElement).TypeInfo.Name;
+
                     deserializeExpression = InvocationExpression(MemberAccessExpression(SyntaxKind.SimpleMemberAccessExpression,
                             _serializationNamespace.HeaderSerializer,
                             GenericName("DeserializePrimitive")

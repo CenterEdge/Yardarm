@@ -6944,6 +6944,74 @@
           }
         }
       }
+    },
+    "/api/v1/pictures/{type}": {
+      "parameters": [
+        {
+          "name": "type",
+          "in": "path",
+          "description": "Inline enum on a path-level parameter, declared in each operation's request class.",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "enum": [
+              "person",
+              "logo"
+            ]
+          }
+        }
+      ],
+      "get": {
+        "tags": [
+          "Pictures"
+        ],
+        "summary": "Get a picture, to cover inline enum schemas on operation parameters.",
+        "operationId": "getPicture",
+        "parameters": [
+          {
+            "name": "size",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "small",
+                "large"
+              ]
+            }
+          },
+          {
+            "name": "X-Formats",
+            "in": "header",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "png",
+                  "jpeg"
+                ]
+              }
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Pictures"
+        ],
+        "summary": "Delete a picture, to cover a path-level inline enum shared by operations.",
+        "operationId": "deletePicture",
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
     }
   },
   "components": {

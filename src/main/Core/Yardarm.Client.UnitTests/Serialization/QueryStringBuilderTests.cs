@@ -61,12 +61,12 @@ namespace Yardarm.Client.UnitTests.Serialization
         }
 
         [Fact]
-        public void ToString_PrimitiveAllowReserved_DoesNotEscape()
+        public void ToString_PrimitiveAllowReserved_DoesNotEscapeReserved()
         {
             // Arrange
 
             var builder = new QueryStringBuilder("base/uri");
-            builder.AppendPrimitive("name", "value ", true);
+            builder.AppendPrimitive("name", ":/?#[]@!$&'()*+,;=", true);
 
             // Act
 
@@ -74,7 +74,24 @@ namespace Yardarm.Client.UnitTests.Serialization
 
             // Assert
 
-            result.Should().Be("base/uri?name=value ");
+            result.Should().Be("base/uri?name=:/?#[]@!$&'()*+,;=");
+        }
+
+        [Fact]
+        public void ToString_PrimitiveAllowReserved_EscapesSpace()
+        {
+            // Arrange
+
+            var builder = new QueryStringBuilder("base/uri");
+            builder.AppendPrimitive("name", "kids/teens & up", true);
+
+            // Act
+
+            var result = builder.ToString();
+
+            // Assert
+
+            result.Should().Be("base/uri?name=kids/teens%20&%20up");
         }
 
         [Fact]
@@ -197,12 +214,12 @@ namespace Yardarm.Client.UnitTests.Serialization
         }
 
         [Fact]
-        public void ToString_ListExplodeAllowReserved_DoesNotEscape()
+        public void ToString_ListExplodeAllowReserved_EscapesOnlyNonReserved()
         {
             // Arrange
 
             var builder = new QueryStringBuilder("base/uri");
-            builder.AppendList("name", ["value1", "value2 "], true, ",", true);
+            builder.AppendList("name", ["a/b", "kids/teens & up"], true, ",", true);
 
             // Act
 
@@ -210,7 +227,7 @@ namespace Yardarm.Client.UnitTests.Serialization
 
             // Assert
 
-            result.Should().Be("base/uri?name=value1&name=value2 ");
+            result.Should().Be("base/uri?name=a/b&name=kids/teens%20&%20up");
         }
 
         [Fact]
@@ -265,12 +282,12 @@ namespace Yardarm.Client.UnitTests.Serialization
         }
 
         [Fact]
-        public void ToString_ListDelimitedAllowReserved_DoesNotEscape()
+        public void ToString_ListDelimitedAllowReserved_EscapesOnlyNonReserved()
         {
             // Arrange
 
             var builder = new QueryStringBuilder("base/uri");
-            builder.AppendList("name", ["value1", "value2 "], false, "%20", true);
+            builder.AppendList("name", ["toys", "kids/teens & up", "a+b"], false, "|", true);
 
             // Act
 
@@ -278,7 +295,7 @@ namespace Yardarm.Client.UnitTests.Serialization
 
             // Assert
 
-            result.Should().Be("base/uri?name=value1%20value2 ");
+            result.Should().Be("base/uri?name=toys|kids/teens%20&%20up|a+b");
         }
 
         [Fact]
@@ -313,6 +330,208 @@ namespace Yardarm.Client.UnitTests.Serialization
             // Assert
 
             result.Should().Be("base/uri?name=2020-01-02%202021-03-04");
+        }
+
+        #endregion
+
+        #region EscapeAllowReserved
+
+        [Theory]
+        [InlineData("")]
+        [InlineData("AZaz09-._~")]
+        [InlineData(":/?#[]@!$&'()*+,;=")]
+        public void EscapeAllowReserved_UnreservedAndReserved_Unchanged(string value)
+        {
+            // Act
+
+            var result = QueryStringBuilder.EscapeAllowReserved(value);
+
+            // Assert
+
+            result.Should().Be(value);
+        }
+
+        [Theory]
+        [InlineData(" ", "%20")]
+        [InlineData("\"", "%22")]
+        [InlineData("<>", "%3C%3E")]
+        [InlineData("\\", "%5C")]
+        [InlineData("^`", "%5E%60")]
+        [InlineData("{|}", "%7B%7C%7D")]
+        [InlineData("\t\n", "%09%0A")]
+        [InlineData("\u007F", "%7F")]
+        public void EscapeAllowReserved_DisallowedAscii_Escapes(string value, string expected)
+        {
+            // Act
+
+            var result = QueryStringBuilder.EscapeAllowReserved(value);
+
+            // Assert
+
+            result.Should().Be(expected);
+        }
+
+        [Theory]
+        [InlineData("caf\u00E9", "caf%C3%A9")]
+        [InlineData("\u20AC5", "%E2%82%AC5")]
+        [InlineData("a\uD83D\uDE00b", "a%F0%9F%98%80b")]
+        public void EscapeAllowReserved_NonAscii_EscapesAsUtf8(string value, string expected)
+        {
+            // Act
+
+            var result = QueryStringBuilder.EscapeAllowReserved(value);
+
+            // Assert
+
+            result.Should().Be(expected);
+        }
+
+        [Theory]
+        [InlineData("a%20b", "a%20b")]
+        [InlineData("%2f%2F", "%2f%2F")]
+        [InlineData("%C3%A9", "%C3%A9")]
+        [InlineData("%09%af%AF%fA", "%09%af%AF%fA")]
+        public void EscapeAllowReserved_PercentEncodedTriplet_PassesThrough(string value, string expected)
+        {
+            // Act
+
+            var result = QueryStringBuilder.EscapeAllowReserved(value);
+
+            // Assert
+
+            result.Should().Be(expected);
+        }
+
+        [Theory]
+        [InlineData("%", "%25")]
+        [InlineData("100%", "100%25")]
+        [InlineData("%2", "%252")]
+        [InlineData("%G0", "%25G0")]
+        [InlineData("%0G", "%250G")]
+        [InlineData("%/0", "%25/0")]
+        [InlineData("%:0", "%25:0")]
+        [InlineData("%@0", "%25@0")]
+        [InlineData("%`0", "%25%600")]
+        [InlineData("%g0", "%25g0")]
+        [InlineData("%Ł0", "%25%C5%810")]
+        [InlineData("50% off", "50%25%20off")]
+        public void EscapeAllowReserved_PercentNotStartingTriplet_Escapes(string value, string expected)
+        {
+            // Act
+
+            var result = QueryStringBuilder.EscapeAllowReserved(value);
+
+            // Assert
+
+            result.Should().Be(expected);
+        }
+
+        [Fact]
+        public void EscapeAllowReserved_Mixed_EscapesOnlyDisallowed()
+        {
+            // Act
+
+            var result = QueryStringBuilder.EscapeAllowReserved("kids/teens & up|\u00E9%41");
+
+            // Assert
+
+            result.Should().Be("kids/teens%20&%20up%7C%C3%A9%41");
+        }
+
+        [Theory]
+        [InlineData(" a ", "%20a%20")]
+        [InlineData("  ", "%20%20")]
+        [InlineData("a b|c", "a%20b%7Cc")]
+        [InlineData("|a|", "%7Ca%7C")]
+        public void EscapeAllowReserved_EscapeRunsAtBoundaries_Escapes(string value, string expected)
+        {
+            // Act
+
+            var result = QueryStringBuilder.EscapeAllowReserved(value);
+
+            // Assert
+
+            result.Should().Be(expected);
+        }
+
+        [Fact]
+        public void EscapeAllowReserved_EverySingleChar_EscapesOnlyDisallowed()
+        {
+            // Arrange
+
+            const string allowed =
+                "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~" + // unreserved
+                ":/?#[]@" + // gen-delims
+                "!$&'()*+,;="; // sub-delims
+
+            // Act
+
+            var mismatches = new System.Collections.Generic.List<int>();
+            for (int code = 0; code <= char.MaxValue; code++)
+            {
+                char ch = (char) code;
+                if (char.IsSurrogate(ch) || ch == '%')
+                {
+                    // Lone surrogates can't be encoded, '%' is covered by the percent tests
+                    continue;
+                }
+
+                string value = ch.ToString();
+                string expected = allowed.IndexOf(ch) >= 0 ? value : Uri.EscapeDataString(value);
+
+                if (QueryStringBuilder.EscapeAllowReserved(value) != expected)
+                {
+                    mismatches.Add(code);
+                }
+            }
+
+            // Assert
+
+            mismatches.Should().BeEmpty();
+        }
+
+        [Fact]
+        public void EscapeAllowReserved_NothingToEscape_ReturnsSameInstance()
+        {
+            // Arrange
+
+            var value = "a/b?c=d";
+
+            // Act
+
+            var result = QueryStringBuilder.EscapeAllowReserved(value);
+
+            // Assert
+
+            result.Should().BeSameAs(value);
+        }
+
+        #endregion
+
+        #region Escape
+
+        [Fact]
+        public void Escape_AllowReserved_LeavesReserved()
+        {
+            // Act
+
+            var result = QueryStringBuilder.Escape("a/b c", true);
+
+            // Assert
+
+            result.Should().Be("a/b%20c");
+        }
+
+        [Fact]
+        public void Escape_NoAllowReserved_EscapesReserved()
+        {
+            // Act
+
+            var result = QueryStringBuilder.Escape("a/b c", false);
+
+            // Assert
+
+            result.Should().Be("a%2Fb%20c");
         }
 
         #endregion

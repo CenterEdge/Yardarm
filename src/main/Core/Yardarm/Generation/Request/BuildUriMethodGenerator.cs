@@ -5,6 +5,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.OpenApi;
+using Yardarm.Generation.Schema;
 using Yardarm.Helpers;
 using Yardarm.Names;
 using Yardarm.Spec;
@@ -202,8 +203,8 @@ public class BuildUriMethodGenerator(
                 CreateLegacyParameterInterpolationBuilder(allParameters, propertyNameFormatter));
         }
 
-        IOpenApiParameter[] queryParameters = allParameters.Values
-            .Where(p => (p.In ?? ParameterLocation.Query) == ParameterLocation.Query)
+        ILocatedOpenApiElement<IOpenApiParameter>[] queryParameters = operation.GetAllParameters()
+            .Where(p => p.Element.Name is not null && (p.Element.In ?? ParameterLocation.Query) == ParameterLocation.Query)
             .ToArray();
 
         if (queryParameters.Length > 0)
@@ -220,9 +221,16 @@ public class BuildUriMethodGenerator(
                             Argument(pathExpression))),
                         null))))));
 
-            foreach (IOpenApiParameter queryParameter in queryParameters)
+            foreach (ILocatedOpenApiElement<IOpenApiParameter> locatedQueryParameter in queryParameters)
             {
-                if (queryParameter.Schema?.IsType(JsonSchemaType.Array) == true)
+                IOpenApiParameter queryParameter = locatedQueryParameter.Element;
+
+                if (TryGenerateAppendObject(locatedQueryParameter, queryStringBuilderVariableName,
+                        propertyNameFormatter) is { } appendObjectStatement)
+                {
+                    yield return appendObjectStatement;
+                }
+                else if (queryParameter.Schema?.IsType(JsonSchemaType.Array) == true)
                 {
                     yield return ExpressionStatement(InvocationExpression(MemberAccessExpression(
                             SyntaxKind.SimpleMemberAccessExpression,
@@ -233,12 +241,7 @@ public class BuildUriMethodGenerator(
                             Argument(SyntaxHelpers.StringLiteral(Uri.EscapeDataString(queryParameter.Name!))),
                             Argument(IdentifierName(propertyNameFormatter.Format(queryParameter.Name!))),
                             Argument(LiteralExpression(queryParameter.Explode ? SyntaxKind.TrueLiteralExpression: SyntaxKind.FalseLiteralExpression)),
-                            Argument(queryParameter.Style switch
-                            {
-                                ParameterStyle.SpaceDelimited => SyntaxHelpers.StringLiteral("%20"),
-                                ParameterStyle.PipeDelimited => SyntaxHelpers.StringLiteral("|"),
-                                _ => SyntaxHelpers.StringLiteral(",")
-                            }),
+                            Argument(GetQueryDelimiterExpression(queryParameter)),
                             Argument(LiteralExpression(queryParameter.AllowReserved ? SyntaxKind.TrueLiteralExpression: SyntaxKind.FalseLiteralExpression)),
                             Argument(SyntaxHelpers.StringLiteral(queryParameter.Schema?.Format))
                         ]))));
@@ -281,6 +284,134 @@ public class BuildUriMethodGenerator(
                 initializer: null));
         }
     }
+
+    private StatementSyntax? TryGenerateAppendObject(ILocatedOpenApiElement<IOpenApiParameter> locatedParameter,
+        string queryStringBuilderVariableName, INameFormatter propertyNameFormatter)
+    {
+        IOpenApiParameter parameter = locatedParameter.Element;
+
+        if (parameter.Style is not (null or ParameterStyle.Form or ParameterStyle.SpaceDelimited or ParameterStyle.PipeDelimited)
+            || locatedParameter.GetSchema() is not { } schema
+            || !schema.Element.IsType(JsonSchemaType.Object))
+        {
+            return null;
+        }
+
+        // OpenAPI does not define exploded spaceDelimited or pipeDelimited objects, so only form style may explode
+        bool explode = parameter.Style is null or ParameterStyle.Form
+            && parameter.Explode;
+
+        ExpressionSyntax parameterValue = IdentifierName(propertyNameFormatter.Format(parameter.Name!));
+
+        ITypeGenerator schemaGenerator = Context.TypeGeneratorRegistry.Get(schema);
+
+        ExpressionSyntax properties;
+        string? format = null;
+        if (schemaGenerator is DictionarySchemaGenerator)
+        {
+            IOpenApiSchema valueSchema = schema.GetAdditionalPropertiesOrDefault().Element;
+            if (!valueSchema.IsPrimitive)
+            {
+                return null;
+            }
+
+            properties = parameterValue;
+            format = valueSchema.Format;
+        }
+        else if (schemaGenerator is ObjectSchemaGenerator and not AllOfSchemaGenerator
+                 && schemaGenerator.TypeInfo.Name is QualifiedNameSyntax { Right.Identifier.ValueText: var ownerName })
+        {
+            // Composed schemas (allOf, oneOf, anyOf) keep the AppendPrimitive fallback: their generated types
+            // don't expose every property directly. Nested objects and arrays are not defined for query parameter
+            // object serialization, so include only primitives.
+            var primitiveProperties = schema.GetProperties()
+                .Where(p => p.Element.IsPrimitive)
+                .ToArray();
+
+            IOpenApiSchema? additionalPropertiesSchema = schema.Element.AllowsUndeclaredProperties
+                && schema.GetAdditionalPropertiesOrDefault().Element is { IsPrimitive: true } valueSchema
+                ? valueSchema
+                : null;
+
+            if (primitiveProperties.Length == 0 && additionalPropertiesSchema is null)
+            {
+                return null;
+            }
+
+            TypeSyntax keyValuePairType = WellKnownTypes.System.Collections.Generic.KeyValuePair.Name(
+                PredefinedType(Token(SyntaxKind.StringKeyword)),
+                NullableType(PredefinedType(Token(SyntaxKind.StringKeyword))));
+
+            ExpressionSyntax propertyArray = ArrayCreationExpression(
+                ArrayType(keyValuePairType, SingletonList(ArrayRankSpecifier(
+                    SingletonSeparatedList<ExpressionSyntax>(OmittedArraySizeExpression())))),
+                InitializerExpression(SyntaxKind.ArrayInitializerExpression,
+                    SeparatedList<ExpressionSyntax>(primitiveProperties.Select(property =>
+                        ObjectCreationExpression(keyValuePairType)
+                            .AddArgumentListArguments(
+                                Argument(SyntaxHelpers.StringLiteral(property.Key)),
+                                Argument(InvocationExpression(
+                                    MemberAccessExpression(SyntaxKind.SimpleMemberAccessExpression,
+                                        SerializationNamespace.QueryStringBuilder,
+                                        IdentifierName("SerializeProperty")),
+                                    ArgumentList(SeparatedList(
+                                    [
+                                        Argument(MemberAccessExpression(SyntaxKind.SimpleMemberAccessExpression,
+                                            parameterValue,
+                                            IdentifierName(ObjectSchemaGenerator.GetPropertyName(Context, property.Key, ownerName)))),
+                                        Argument(SyntaxHelpers.StringLiteral(property.Element.Format))
+                                    ])))))))));
+
+            if (additionalPropertiesSchema is not null)
+            {
+                // Append primitive additional property values after the declared properties
+                propertyArray = InvocationExpression(
+                    MemberAccessExpression(SyntaxKind.SimpleMemberAccessExpression,
+                        SerializationNamespace.QueryStringBuilder,
+                        IdentifierName("SerializeProperties")),
+                    ArgumentList(SeparatedList(
+                    [
+                        Argument(propertyArray),
+                        Argument(MemberAccessExpression(SyntaxKind.SimpleMemberAccessExpression,
+                            parameterValue,
+                            IdentifierName(Context.NameFormatterSelector.GetFormatter(NameKind.Property)
+                                .Format("AdditionalProperties")))),
+                        Argument(SyntaxHelpers.StringLiteral(additionalPropertiesSchema.Format))
+                    ])));
+            }
+
+            properties = ConditionalExpression(
+                IsPatternExpression(parameterValue, ConstantPattern(LiteralExpression(SyntaxKind.NullLiteralExpression))),
+                LiteralExpression(SyntaxKind.NullLiteralExpression),
+                propertyArray);
+        }
+        else
+        {
+            return null;
+        }
+
+        return ExpressionStatement(InvocationExpression(MemberAccessExpression(
+                SyntaxKind.SimpleMemberAccessExpression,
+                IdentifierName(queryStringBuilderVariableName),
+                IdentifierName("AppendObject")),
+            ArgumentList(SeparatedList(
+            [
+                Argument(SyntaxHelpers.StringLiteral(Uri.EscapeDataString(parameter.Name!))),
+                Argument(properties),
+                Argument(LiteralExpression(explode ? SyntaxKind.TrueLiteralExpression : SyntaxKind.FalseLiteralExpression)),
+                Argument(GetQueryDelimiterExpression(parameter)),
+                Argument(LiteralExpression(parameter.AllowReserved ? SyntaxKind.TrueLiteralExpression : SyntaxKind.FalseLiteralExpression)),
+                Argument(SyntaxHelpers.StringLiteral(format))
+            ]))));
+    }
+
+    private static ExpressionSyntax GetQueryDelimiterExpression(IOpenApiParameter parameter) =>
+        parameter.Style switch
+        {
+            ParameterStyle.SpaceDelimited => SyntaxHelpers.StringLiteral("%20"),
+            ParameterStyle.PipeDelimited => SyntaxHelpers.StringLiteral("|"),
+            _ => SyntaxHelpers.StringLiteral(",")
+        };
 
     public static InvocationExpressionSyntax InvokeBuildUri(ExpressionSyntax requestInstance,
         ExpressionSyntax contextInstance) =>

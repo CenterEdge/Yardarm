@@ -90,6 +90,135 @@ internal ref struct QueryStringBuilder(string uri)
         }
     }
 
+    /// <summary>
+    /// Append an object as a set of key/value pairs.
+    /// </summary>
+    /// <typeparam name="T">Type of property values.</typeparam>
+    /// <param name="name">Name of the query parameter. Should be URL encoded.</param>
+    /// <param name="properties">Property names and values to serialize.</param>
+    /// <param name="explode">If true, add a separate query parameter for each property, named by the property key.</param>
+    /// <param name="delimiter">If <paramref name="explode"/> is <c>false</c>, this string separates each key and value.</param>
+    /// <param name="allowReserved">If true, do not URL encode RFC 3986 reserved characters in the serialized values, or in the keys when not exploded. See <see cref="EscapeAllowReserved(string)"/>.</param>
+    /// <param name="format">Open API format specifier, i.e. "date" or "date-time".</param>
+    /// <remarks>
+    /// Null values are ignored. Also, <paramref name="delimiter"/> is not url-encoded, special characters should be encoded in advance.
+    /// When exploded, property keys are always URL encoded since they become query parameter names.
+    /// </remarks>
+    public void AppendObject<T>(string name, IEnumerable<KeyValuePair<string, T>>? properties, bool explode, string delimiter, bool allowReserved, string? format = null)
+    {
+        if (properties is null)
+        {
+            return;
+        }
+
+        if (explode)
+        {
+            foreach (KeyValuePair<string, T> property in properties)
+            {
+                if (property.Value is not null)
+                {
+                    Append(Uri.EscapeDataString(property.Key), EscapeValue(property.Value, allowReserved, format));
+                }
+            }
+        }
+        else
+        {
+            bool first = true;
+            foreach (KeyValuePair<string, T> property in properties)
+            {
+                if (property.Value is not null)
+                {
+                    if (first)
+                    {
+                        // Delay appending the parameter name so objects without values are omitted
+                        Append(name, "");
+                        first = false;
+                    }
+                    else
+                    {
+                        _stringBuilder.Append(delimiter);
+                    }
+
+                    _stringBuilder.Append(Escape(property.Key, allowReserved));
+                    _stringBuilder.Append(delimiter);
+                    _stringBuilder.Append(EscapeValue(property.Value, allowReserved, format));
+                }
+            }
+        }
+    }
+
+    /// <summary>
+    /// Serialize a property value for use with <see cref="AppendObject{T}"/>.
+    /// </summary>
+    /// <typeparam name="T">Type of the value.</typeparam>
+    /// <param name="value">Value to serialize.</param>
+    /// <param name="format">Open API format specifier, i.e. "date" or "date-time".</param>
+    /// <returns>The serialized value, or <c>null</c> if <paramref name="value"/> is <c>null</c>.</returns>
+    /// <remarks>
+    /// When <typeparamref name="T"/> is <see cref="object"/>, such as System.Text.Json additional properties,
+    /// boxed booleans and date/time values are serialized with their typed literal converter so they match
+    /// declared properties of the same type.
+    /// </remarks>
+    public static string? SerializeProperty<T>(T value, string? format = null)
+    {
+        if (value is null)
+        {
+            return null;
+        }
+
+        // typeof(T) is a JIT-time constant, so this branch is removed for every other T and value types are
+        // never boxed. When T is object the value is already boxed and the cast is a no-op.
+        if (typeof(T) == typeof(object))
+        {
+            return SerializeBoxed((object)value, format);
+        }
+
+        return LiteralSerializer.Serialize(value, format);
+    }
+
+    // The literal converter is selected by the static type, so a boxed value must be unboxed to its runtime
+    // type to use its typed converter.
+    private static string SerializeBoxed(object value, string? format) =>
+        value switch
+        {
+            bool b => LiteralSerializer.Serialize(b, format),
+            DateTime dateTime => LiteralSerializer.Serialize(dateTime, format),
+            DateTimeOffset dateTimeOffset => LiteralSerializer.Serialize(dateTimeOffset, format),
+            TimeSpan timeSpan => LiteralSerializer.Serialize(timeSpan, format),
+#if NET6_0_OR_GREATER
+            DateOnly dateOnly => LiteralSerializer.Serialize(dateOnly, format),
+            TimeOnly timeOnly => LiteralSerializer.Serialize(timeOnly, format),
+#endif
+            _ => LiteralSerializer.Serialize(value, format)
+        };
+
+    /// <summary>
+    /// Combine serialized declared properties with additional properties for use with <see cref="AppendObject{T}"/>.
+    /// </summary>
+    /// <typeparam name="T">Type of the additional property values.</typeparam>
+    /// <param name="properties">Declared properties, already serialized with <see cref="SerializeProperty{T}"/>.</param>
+    /// <param name="additionalProperties">Additional properties to serialize after the declared properties.</param>
+    /// <param name="format">Open API format specifier for the additional property values, i.e. "date" or "date-time".</param>
+    /// <returns>The declared properties followed by the serialized additional properties.</returns>
+    public static IEnumerable<KeyValuePair<string, string?>> SerializeProperties<T>(
+        IEnumerable<KeyValuePair<string, string?>> properties,
+        IEnumerable<KeyValuePair<string, T>>? additionalProperties,
+        string? format = null)
+    {
+        foreach (KeyValuePair<string, string?> property in properties)
+        {
+            yield return property;
+        }
+
+        if (additionalProperties is not null)
+        {
+            foreach (KeyValuePair<string, T> property in additionalProperties)
+            {
+                yield return new KeyValuePair<string, string?>(property.Key, SerializeProperty(property.Value, format));
+            }
+        }
+    }
+
     private void Append(string name, string value)
     {
         if (_hasFirstParameter)

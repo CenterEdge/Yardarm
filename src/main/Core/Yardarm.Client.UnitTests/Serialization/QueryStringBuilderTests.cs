@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 using FluentAssertions;
 using RootNamespace.Serialization;
 using Xunit;
@@ -584,6 +585,349 @@ namespace Yardarm.Client.UnitTests.Serialization
             // Assert
 
             result.Query.Should().Be("?my%20name=foo%20bar");
+        }
+
+        #endregion
+
+        #region AppendObject
+
+        private static readonly KeyValuePair<string, string>[] Color =
+        [
+            new("R", "100"),
+            new("G", "200"),
+            new("B", "150")
+        ];
+
+        [Fact]
+        public void AppendObject_Null_DoesNothing()
+        {
+            // Arrange
+
+            var builder = new QueryStringBuilder("base/uri");
+
+            // Act
+
+            builder.AppendObject<string>("color", null, false, ",", false);
+
+            // Assert
+
+            builder.ToString().Should().Be("base/uri");
+        }
+
+        [Fact]
+        public void AppendObject_FormExplode_AppendsEachProperty()
+        {
+            // Arrange
+
+            var builder = new QueryStringBuilder("base/uri");
+
+            // Act
+
+            builder.AppendObject("color", Color, true, ",", false);
+
+            // Assert
+
+            builder.ToString().Should().Be("base/uri?R=100&G=200&B=150");
+        }
+
+        [Fact]
+        public void AppendObject_FormNoExplode_AppendsCommaDelimited()
+        {
+            // Arrange
+
+            var builder = new QueryStringBuilder("base/uri");
+
+            // Act
+
+            builder.AppendObject("color", Color, false, ",", false);
+
+            // Assert
+
+            builder.ToString().Should().Be("base/uri?color=R,100,G,200,B,150");
+        }
+
+        [Fact]
+        public void AppendObject_SpaceDelimited_AppendsSpaceDelimited()
+        {
+            // Arrange
+
+            var builder = new QueryStringBuilder("base/uri");
+
+            // Act
+
+            builder.AppendObject("color", Color, false, "%20", false);
+
+            // Assert
+
+            builder.ToString().Should().Be("base/uri?color=R%20100%20G%20200%20B%20150");
+        }
+
+        [Fact]
+        public void AppendObject_PipeDelimited_AppendsPipeDelimited()
+        {
+            // Arrange
+
+            var builder = new QueryStringBuilder("base/uri");
+
+            // Act
+
+            builder.AppendObject("color", Color, false, "|", false);
+
+            // Assert
+
+            builder.ToString().Should().Be("base/uri?color=R|100|G|200|B|150");
+        }
+
+        [Fact]
+        public void AppendObject_AfterOtherParameter_AppendsWithAmpersand()
+        {
+            // Arrange
+
+            var builder = new QueryStringBuilder("base/uri");
+            builder.AppendPrimitive("name", "value", false);
+
+            // Act
+
+            builder.AppendObject("color", Color, false, "|", false);
+
+            // Assert
+
+            builder.ToString().Should().Be("base/uri?name=value&color=R|100|G|200|B|150");
+        }
+
+        [Fact]
+        public void AppendObject_NullValues_SkipsProperties()
+        {
+            // Arrange
+
+            var builder = new QueryStringBuilder("base/uri");
+            KeyValuePair<string, string>[] properties = [new("R", null), new("G", "200"), new("B", null)];
+
+            // Act
+
+            builder.AppendObject("color", properties, false, "|", false);
+
+            // Assert
+
+            builder.ToString().Should().Be("base/uri?color=G|200");
+        }
+
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void AppendObject_AllNullValues_DoesNothing(bool explode)
+        {
+            // Arrange
+
+            var builder = new QueryStringBuilder("base/uri");
+            KeyValuePair<string, string>[] properties = [new("R", null), new("G", null)];
+
+            // Act
+
+            builder.AppendObject("color", properties, explode, "|", false);
+
+            // Assert
+
+            builder.ToString().Should().Be("base/uri");
+        }
+
+        [Theory]
+        [InlineData(false, "base/uri?a%20b=c%2Fd")]
+        [InlineData(true, "base/uri?a%20b=c/d")]
+        public void AppendObject_Explode_EscapesKeysAndHonorsAllowReserved(bool allowReserved, string expected)
+        {
+            // Arrange
+
+            var builder = new QueryStringBuilder("base/uri");
+            KeyValuePair<string, string>[] properties = [new("a b", "c/d")];
+
+            // Act
+
+            builder.AppendObject("obj", properties, true, ",", allowReserved);
+
+            // Assert
+
+            builder.ToString().Should().Be(expected);
+        }
+
+        [Theory]
+        [InlineData(false, "base/uri?obj=a%2Fb%20c%2Fd")]
+        [InlineData(true, "base/uri?obj=a/b%20c/d")]
+        public void AppendObject_NoExplode_HonorsAllowReserved(bool allowReserved, string expected)
+        {
+            // Arrange
+
+            var builder = new QueryStringBuilder("base/uri");
+            KeyValuePair<string, string>[] properties = [new("a/b", "c/d")];
+
+            // Act
+
+            builder.AppendObject("obj", properties, false, "%20", allowReserved);
+
+            // Assert
+
+            builder.ToString().Should().Be(expected);
+        }
+
+        [Fact]
+        public void AppendObject_NoExplodeAllowReserved_EncodesUnsafeKeyAndValueCharacters()
+        {
+            // Arrange
+
+            var builder = new QueryStringBuilder("base/uri");
+            KeyValuePair<string, string>[] properties = [new("a b/c", "d e/f")];
+
+            // Act
+
+            builder.AppendObject("obj", properties, false, "|", true);
+
+            // Assert
+
+            builder.ToString().Should().Be("base/uri?obj=a%20b/c|d%20e/f");
+        }
+
+        [Fact]
+        public void AppendObject_Dictionary_AppliesFormat()
+        {
+            // Arrange
+
+            var builder = new QueryStringBuilder("base/uri");
+            var properties = new Dictionary<string, DateTime>
+            {
+                ["start"] = new DateTime(2020, 1, 2, 3, 4, 5, DateTimeKind.Utc)
+            };
+
+            // Act
+
+            builder.AppendObject("range", properties, false, "|", false, "date");
+
+            // Assert
+
+            builder.ToString().Should().Be("base/uri?range=start|2020-01-02");
+        }
+
+        [Fact]
+        public void SerializeProperty_Null_ReturnsNull()
+        {
+            // Act
+
+            var result = QueryStringBuilder.SerializeProperty<int?>(null);
+
+            // Assert
+
+            result.Should().BeNull();
+        }
+
+        [Fact]
+        public void SerializeProperty_Value_Serializes()
+        {
+            // Act
+
+            var result = QueryStringBuilder.SerializeProperty(new DateTime(2020, 1, 2, 3, 4, 5, DateTimeKind.Utc), "date");
+
+            // Assert
+
+            result.Should().Be("2020-01-02");
+        }
+
+        [Fact]
+        public void SerializeProperty_BoxedBoolean_SerializesLowercase()
+        {
+            // Act
+
+            var result = QueryStringBuilder.SerializeProperty<object>(true);
+
+            // Assert
+
+            result.Should().Be("true");
+        }
+
+        [Fact]
+        public void SerializeProperty_BoxedDateTime_HonorsFormat()
+        {
+            // Act
+
+            var result = QueryStringBuilder.SerializeProperty<object>(
+                new DateTime(2020, 1, 2, 3, 4, 5, DateTimeKind.Utc), "date");
+
+            // Assert
+
+            result.Should().Be("2020-01-02");
+        }
+
+        [Fact]
+        public void SerializeProperty_BoxedInteger_SerializesInvariant()
+        {
+            // Act
+
+            var result = QueryStringBuilder.SerializeProperty<object>(1234);
+
+            // Assert
+
+            result.Should().Be("1234");
+        }
+
+        [Fact]
+        public void SerializeProperties_AdditionalProperties_AppendsAfterDeclared()
+        {
+            // Arrange
+
+            KeyValuePair<string, string> declared = new("r", "100");
+            var additionalProperties = new Dictionary<string, DateTime>
+            {
+                ["when"] = new DateTime(2020, 1, 2, 3, 4, 5, DateTimeKind.Utc)
+            };
+
+            // Act
+
+            var result = QueryStringBuilder.SerializeProperties([declared], additionalProperties, "date");
+
+            // Assert
+
+            result.Should().Equal(new[]
+            {
+                new KeyValuePair<string, string>("r", "100"),
+                new KeyValuePair<string, string>("when", "2020-01-02")
+            });
+        }
+
+        [Fact]
+        public void SerializeProperties_NullAdditionalProperties_ReturnsDeclared()
+        {
+            // Arrange
+
+            KeyValuePair<string, string> declared = new("r", "100");
+
+            // Act
+
+            var result = QueryStringBuilder.SerializeProperties<int>([declared], null);
+
+            // Assert
+
+            result.Should().Equal(new[] { new KeyValuePair<string, string>("r", "100") });
+        }
+
+        [Fact]
+        public void AppendObject_SerializedAdditionalProperties_SkipsNullValues()
+        {
+            // Arrange
+
+            var builder = new QueryStringBuilder("base/uri");
+            var additionalProperties = new Dictionary<string, object>
+            {
+                ["g"] = 200,
+                ["b"] = null
+            };
+
+            // Act
+
+            builder.AppendObject("color",
+                QueryStringBuilder.SerializeProperties([new KeyValuePair<string, string>("r", "100")], additionalProperties),
+                true, ",", false);
+
+            // Assert
+
+            builder.ToString().Should().Be("base/uri?r=100&g=200");
         }
 
         #endregion

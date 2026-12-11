@@ -67,13 +67,7 @@ namespace Yardarm.Generation.Schema
 
         protected virtual MemberDeclarationSyntax CreatePropertyDeclaration(ILocatedOpenApiElement<IOpenApiSchema> property, string ownerName)
         {
-            string propertyName = Context.NameFormatterSelector.GetFormatter(NameKind.Property).Format(property.Key);
-
-            if (propertyName == ownerName)
-            {
-                // Properties can't have the same name as the class/interface
-                propertyName += "Value";
-            }
+            string propertyName = GetPropertyName(Context, property.Key, ownerName);
 
             var typeName = Context.TypeGeneratorRegistry.Get(property).TypeInfo.Name;
 
@@ -85,6 +79,25 @@ namespace Yardarm.Generation.Schema
                         .WithSemicolonToken(Token(SyntaxKind.SemicolonToken)),
                     AccessorDeclaration(SyntaxKind.SetAccessorDeclaration)
                         .WithSemicolonToken(Token(SyntaxKind.SemicolonToken)));
+        }
+
+        /// <summary>
+        /// Gets the C# property name generated for a schema property.
+        /// </summary>
+        /// <param name="context">The generation context.</param>
+        /// <param name="key">The property key in the schema.</param>
+        /// <param name="ownerName">The name of the class which owns the property.</param>
+        internal static string GetPropertyName(GenerationContext context, string key, string ownerName)
+        {
+            string propertyName = context.NameFormatterSelector.GetFormatter(NameKind.Property).Format(key);
+
+            if (propertyName == ownerName)
+            {
+                // Properties can't have the same name as the class/interface
+                propertyName += "Value";
+            }
+
+            return propertyName;
         }
 
         protected virtual IEnumerable<MemberDeclarationSyntax> GenerateAdditionalPropertiesMember(

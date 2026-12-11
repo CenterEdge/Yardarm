@@ -831,6 +831,43 @@ namespace Yardarm.Client.UnitTests.Serialization
         }
 
         [Fact]
+        public void SerializeProperty_BoxedBoolean_SerializesLowercase()
+        {
+            // Act
+
+            var result = QueryStringBuilder.SerializeProperty<object>(true);
+
+            // Assert
+
+            result.Should().Be("true");
+        }
+
+        [Fact]
+        public void SerializeProperty_BoxedDateTime_HonorsFormat()
+        {
+            // Act
+
+            var result = QueryStringBuilder.SerializeProperty<object>(
+                new DateTime(2020, 1, 2, 3, 4, 5, DateTimeKind.Utc), "date");
+
+            // Assert
+
+            result.Should().Be("2020-01-02");
+        }
+
+        [Fact]
+        public void SerializeProperty_BoxedInteger_SerializesInvariant()
+        {
+            // Act
+
+            var result = QueryStringBuilder.SerializeProperty<object>(1234);
+
+            // Assert
+
+            result.Should().Be("1234");
+        }
+
+        [Fact]
         public void SerializeProperties_AdditionalProperties_AppendsAfterDeclared()
         {
             // Arrange

@@ -154,8 +154,32 @@ internal ref struct QueryStringBuilder(string uri)
     /// <param name="value">Value to serialize.</param>
     /// <param name="format">Open API format specifier, i.e. "date" or "date-time".</param>
     /// <returns>The serialized value, or <c>null</c> if <paramref name="value"/> is <c>null</c>.</returns>
+    /// <remarks>
+    /// When <typeparamref name="T"/> is <see cref="object"/>, such as System.Text.Json additional properties,
+    /// boxed booleans and date/time values are serialized with their typed literal converter so they match
+    /// declared properties of the same type.
+    /// </remarks>
     public static string? SerializeProperty<T>(T value, string? format = null) =>
-        value is null ? null : LiteralSerializer.Serialize(value, format);
+        value switch
+        {
+            null => null,
+            object boxed when typeof(T) == typeof(object) => SerializeBoxed(boxed, format),
+            _ => LiteralSerializer.Serialize(value, format)
+        };
+
+    private static string SerializeBoxed(object value, string? format) =>
+        value switch
+        {
+            bool b => LiteralSerializer.Serialize(b, format),
+            DateTime dateTime => LiteralSerializer.Serialize(dateTime, format),
+            DateTimeOffset dateTimeOffset => LiteralSerializer.Serialize(dateTimeOffset, format),
+            TimeSpan timeSpan => LiteralSerializer.Serialize(timeSpan, format),
+#if NET6_0_OR_GREATER
+            DateOnly dateOnly => LiteralSerializer.Serialize(dateOnly, format),
+            TimeOnly timeOnly => LiteralSerializer.Serialize(timeOnly, format),
+#endif
+            _ => LiteralSerializer.Serialize(value, format)
+        };
 
     /// <summary>
     /// Combine serialized declared properties with additional properties for use with <see cref="AppendObject{T}"/>.

@@ -830,6 +830,69 @@ namespace Yardarm.Client.UnitTests.Serialization
             result.Should().Be("2020-01-02");
         }
 
+        [Fact]
+        public void SerializeProperties_AdditionalProperties_AppendsAfterDeclared()
+        {
+            // Arrange
+
+            KeyValuePair<string, string> declared = new("r", "100");
+            var additionalProperties = new Dictionary<string, DateTime>
+            {
+                ["when"] = new DateTime(2020, 1, 2, 3, 4, 5, DateTimeKind.Utc)
+            };
+
+            // Act
+
+            var result = QueryStringBuilder.SerializeProperties([declared], additionalProperties, "date");
+
+            // Assert
+
+            result.Should().Equal(new[]
+            {
+                new KeyValuePair<string, string>("r", "100"),
+                new KeyValuePair<string, string>("when", "2020-01-02")
+            });
+        }
+
+        [Fact]
+        public void SerializeProperties_NullAdditionalProperties_ReturnsDeclared()
+        {
+            // Arrange
+
+            KeyValuePair<string, string> declared = new("r", "100");
+
+            // Act
+
+            var result = QueryStringBuilder.SerializeProperties<int>([declared], null);
+
+            // Assert
+
+            result.Should().Equal(new[] { new KeyValuePair<string, string>("r", "100") });
+        }
+
+        [Fact]
+        public void AppendObject_SerializedAdditionalProperties_SkipsNullValues()
+        {
+            // Arrange
+
+            var builder = new QueryStringBuilder("base/uri");
+            var additionalProperties = new Dictionary<string, object>
+            {
+                ["g"] = 200,
+                ["b"] = null
+            };
+
+            // Act
+
+            builder.AppendObject("color",
+                QueryStringBuilder.SerializeProperties([new KeyValuePair<string, string>("r", "100")], additionalProperties),
+                true, ",", false);
+
+            // Assert
+
+            builder.ToString().Should().Be("base/uri?r=100&g=200");
+        }
+
         #endregion
     }
 }

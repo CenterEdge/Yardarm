@@ -318,14 +318,22 @@ public class BuildUriMethodGenerator(
             properties = parameterValue;
             format = valueSchema.Format;
         }
-        else if (schemaGenerator.TypeInfo.Name is QualifiedNameSyntax { Right.Identifier.ValueText: var ownerName })
+        else if (schemaGenerator is ObjectSchemaGenerator and not AllOfSchemaGenerator
+                 && schemaGenerator.TypeInfo.Name is QualifiedNameSyntax { Right.Identifier.ValueText: var ownerName })
         {
-            // Nested objects and arrays are not defined for query parameter object serialization, include only primitives
+            // Composed schemas (allOf, oneOf, anyOf) keep the AppendPrimitive fallback: their generated types
+            // don't expose every property directly. Nested objects and arrays are not defined for query parameter
+            // object serialization, so include only primitives.
             var primitiveProperties = schema.GetProperties()
                 .Where(p => p.Element.IsPrimitive)
                 .ToArray();
 
-            if (primitiveProperties.Length == 0)
+            IOpenApiSchema? additionalPropertiesSchema = schema.Element.AllowsUndeclaredProperties
+                && schema.GetAdditionalPropertiesOrDefault().Element is { IsPrimitive: true } valueSchema
+                ? valueSchema
+                : null;
+
+            if (primitiveProperties.Length == 0 && additionalPropertiesSchema is null)
             {
                 return null;
             }
@@ -334,7 +342,7 @@ public class BuildUriMethodGenerator(
                 PredefinedType(Token(SyntaxKind.StringKeyword)),
                 NullableType(PredefinedType(Token(SyntaxKind.StringKeyword))));
 
-            ArrayCreationExpressionSyntax propertyArray = ArrayCreationExpression(
+            ExpressionSyntax propertyArray = ArrayCreationExpression(
                 ArrayType(keyValuePairType, SingletonList(ArrayRankSpecifier(
                     SingletonSeparatedList<ExpressionSyntax>(OmittedArraySizeExpression())))),
                 InitializerExpression(SyntaxKind.ArrayInitializerExpression,
@@ -353,6 +361,24 @@ public class BuildUriMethodGenerator(
                                             IdentifierName(ObjectSchemaGenerator.GetPropertyName(Context, property.Key, ownerName)))),
                                         Argument(SyntaxHelpers.StringLiteral(property.Element.Format))
                                     ])))))))));
+
+            if (additionalPropertiesSchema is not null)
+            {
+                // Append primitive additional property values after the declared properties
+                propertyArray = InvocationExpression(
+                    MemberAccessExpression(SyntaxKind.SimpleMemberAccessExpression,
+                        SerializationNamespace.QueryStringBuilder,
+                        IdentifierName("SerializeProperties")),
+                    ArgumentList(SeparatedList(
+                    [
+                        Argument(propertyArray),
+                        Argument(MemberAccessExpression(SyntaxKind.SimpleMemberAccessExpression,
+                            parameterValue,
+                            IdentifierName(Context.NameFormatterSelector.GetFormatter(NameKind.Property)
+                                .Format("AdditionalProperties")))),
+                        Argument(SyntaxHelpers.StringLiteral(additionalPropertiesSchema.Format))
+                    ])));
+            }
 
             properties = ConditionalExpression(
                 IsPatternExpression(parameterValue, ConstantPattern(LiteralExpression(SyntaxKind.NullLiteralExpression))),

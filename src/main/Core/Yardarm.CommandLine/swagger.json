@@ -575,6 +575,14 @@
                 "format": "int32"
               }
             }
+          },
+          {
+            "name": "scores",
+            "in": "query",
+            "description": "Form explode with declared and additional properties: ?minScore=3&fun=5&value=4",
+            "schema": {
+              "$ref": "#/components/schemas/ActivitySearchScores"
+            }
           }
         ],
         "responses": {
@@ -6718,6 +6726,19 @@
       "LocalDate": {
         "type": "string",
         "format": "date"
+      },
+      "ActivitySearchScores": {
+        "type": "object",
+        "properties": {
+          "minScore": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": {
+          "type": "integer",
+          "format": "int32"
+        }
       },
       "ActivitySearchRange": {
         "type": "object",

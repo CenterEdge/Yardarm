@@ -28,6 +28,33 @@ public class BuildUriMethodGeneratorTests
         }
         """;
 
+    private const string OtherSchemas = """
+        "Shade": {
+          "allOf": [
+            { "$ref": "#/components/schemas/Color" },
+            { "type": "object", "properties": { "alpha": { "type": "integer" } } }
+          ]
+        },
+        "Choice": {
+          "type": "object",
+          "properties": { "kind": { "type": "string" } },
+          "oneOf": [
+            { "type": "object", "properties": { "a": { "type": "string" } } },
+            { "type": "object", "properties": { "b": { "type": "string" } } }
+          ]
+        },
+        "Measured": {
+          "type": "object",
+          "properties": { "r": { "type": "integer", "format": "int32" } },
+          "additionalProperties": { "type": "string", "format": "date" }
+        },
+        "Loose": {
+          "type": "object",
+          "properties": { "r": { "type": "integer", "format": "int32" } },
+          "additionalProperties": { "type": "object", "properties": { "x": { "type": "string" } } }
+        }
+        """;
+
     private const string ColorProperties =
         "Color is null ? null : new global::System.Collections.Generic.KeyValuePair<string, string?>[] " +
         "{ new global::System.Collections.Generic.KeyValuePair<string, string?>(\"r\", " +
@@ -131,13 +158,67 @@ public class BuildUriMethodGeneratorTests
         result.Should().Contain($"queryStringBuilder.AppendList(\"ids\", Ids, false, \"{delimiter}\", false, null);");
     }
 
+    [Theory]
+    [InlineData("Shade")]
+    [InlineData("Choice")]
+    public void Generate_ComposedObjectQueryParameter_AppendsPrimitive(string schemaName)
+    {
+        // Act
+
+        string[] result = GenerateBody($$"""
+            { "name": "color", "in": "query", "schema": { "$ref": "#/components/schemas/{{schemaName}}" } }
+            """);
+
+        // Assert
+
+        result.Should().Contain("queryStringBuilder.AppendPrimitive(\"color\", Color, false, null);");
+    }
+
+    [Fact]
+    public void Generate_ObjectQueryParameterWithAdditionalProperties_AppendsAdditionalProperties()
+    {
+        // Act
+
+        string[] result = GenerateBody("""
+            { "name": "measured", "in": "query", "schema": { "$ref": "#/components/schemas/Measured" } }
+            """);
+
+        // Assert
+
+        result.Should().Contain(
+            "queryStringBuilder.AppendObject(\"measured\", Measured is null ? null : " +
+            "Yardarm.Sdk.Serialization.QueryStringBuilder.SerializeProperties(" +
+            "new global::System.Collections.Generic.KeyValuePair<string, string?>[] " +
+            "{ new global::System.Collections.Generic.KeyValuePair<string, string?>(\"r\", " +
+            "Yardarm.Sdk.Serialization.QueryStringBuilder.SerializeProperty(Measured.R, \"int32\")) }, " +
+            "Measured.AdditionalProperties, \"date\"), true, \",\", false, null);");
+    }
+
+    [Fact]
+    public void Generate_ObjectQueryParameterWithNonPrimitiveAdditionalProperties_OmitsAdditionalProperties()
+    {
+        // Act
+
+        string[] result = GenerateBody("""
+            { "name": "loose", "in": "query", "schema": { "$ref": "#/components/schemas/Loose" } }
+            """);
+
+        // Assert
+
+        result.Should().Contain(
+            "queryStringBuilder.AppendObject(\"loose\", Loose is null ? null : " +
+            "new global::System.Collections.Generic.KeyValuePair<string, string?>[] " +
+            "{ new global::System.Collections.Generic.KeyValuePair<string, string?>(\"r\", " +
+            "Yardarm.Sdk.Serialization.QueryStringBuilder.SerializeProperty(Loose.R, \"int32\")) }, true, \",\", false, null);");
+    }
+
     private static string[] GenerateBody(string parameter)
     {
         string documentText = $$"""
             {
               "openapi": "3.1.0",
               "info": { "title": "Test", "version": "1.0" },
-              "components": { "schemas": { "Color": {{ColorSchema}} } },
+              "components": { "schemas": { "Color": {{ColorSchema}}, {{OtherSchemas}} } },
               "paths": {
                 "/things": {
                   "get": {

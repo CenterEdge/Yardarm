@@ -157,6 +157,33 @@ internal ref struct QueryStringBuilder(string uri)
     public static string? SerializeProperty<T>(T value, string? format = null) =>
         value is null ? null : LiteralSerializer.Serialize(value, format);
 
+    /// <summary>
+    /// Combine serialized declared properties with additional properties for use with <see cref="AppendObject{T}"/>.
+    /// </summary>
+    /// <typeparam name="T">Type of the additional property values.</typeparam>
+    /// <param name="properties">Declared properties, already serialized with <see cref="SerializeProperty{T}"/>.</param>
+    /// <param name="additionalProperties">Additional properties to serialize after the declared properties.</param>
+    /// <param name="format">Open API format specifier for the additional property values, i.e. "date" or "date-time".</param>
+    /// <returns>The declared properties followed by the serialized additional properties.</returns>
+    public static IEnumerable<KeyValuePair<string, string?>> SerializeProperties<T>(
+        IEnumerable<KeyValuePair<string, string?>> properties,
+        IEnumerable<KeyValuePair<string, T>>? additionalProperties,
+        string? format = null)
+    {
+        foreach (KeyValuePair<string, string?> property in properties)
+        {
+            yield return property;
+        }
+
+        if (additionalProperties is not null)
+        {
+            foreach (KeyValuePair<string, T> property in additionalProperties)
+            {
+                yield return new KeyValuePair<string, string?>(property.Key, SerializeProperty(property.Value, format));
+            }
+        }
+    }
+
     private void Append(string name, string value)
     {
         if (_hasFirstParameter)

@@ -15,7 +15,7 @@ namespace Yardarm.UnitTests.Generation.Schema;
 public class EnumSchemaTests
 {
     [Fact]
-    public async Task Generate_StringEnum_AddsLiteralConverterAttribute()
+    public async Task Generate_StringEnum_AddsGenericLiteralConverterAttribute()
     {
         // Arrange
 
@@ -35,55 +35,16 @@ public class EnumSchemaTests
 
         generator.Should().BeOfType<EnumSchemaGenerator>();
 
-        var enumDeclaration = members.OfType<EnumDeclarationSyntax>().Should().ContainSingle().Subject;
+        var enumDeclaration = members.Should().ContainSingle().Which.Should().BeOfType<EnumDeclarationSyntax>().Subject;
         enumDeclaration.AttributeLists
             .SelectMany(p => p.Attributes)
             .Select(p => p.NormalizeWhitespace().ToString())
-            .Should().Contain("Test.Serialization.Literals.LiteralConverter(typeof(StatusLiteralConverter))");
+            .Should().Contain(
+                "Test.Serialization.Literals.LiteralConverter(typeof(Test.Serialization.Literals.Converters.EnumLiteralConverter<Test.Models.Status>))");
     }
 
     [Fact]
-    public async Task Generate_StringEnum_GeneratesLiteralConverterWithWireValues()
-    {
-        // Arrange
-
-        OpenApiDocument document = await LoadAsync("""
-            {
-              "Status": { "type": "string", "enum": ["in-progress", "done"] }
-            }
-            """);
-        var registry = CreateRegistry(document);
-        var generator = registry.Get(document.Components!.Schemas!["Status"].CreateRoot("Status"));
-
-        // Act
-
-        var members = generator.Generate().ToList();
-
-        // Assert
-
-        var converter = members.OfType<ClassDeclarationSyntax>().Should().ContainSingle().Subject;
-        converter.Identifier.ValueText.Should().Be("StatusLiteralConverter");
-        converter.Modifiers.Select(p => p.ValueText).Should().Equal("internal", "sealed");
-        converter.BaseList!.Types.Single().ToString().Should()
-            .Be("Test.Serialization.Literals.Converters.EnumLiteralConverter<Test.Models.Status>");
-
-        string getWireValue = converter.Members.OfType<MethodDeclarationSyntax>()
-            .Single(p => p.Identifier.ValueText == "GetWireValue")
-            .NormalizeWhitespace().ToString();
-        getWireValue.Should().Contain("Test.Models.Status.InProgress => \"in-progress\"");
-        getWireValue.Should().Contain("Test.Models.Status.Done => \"done\"");
-        getWireValue.Should().Contain("_ => null");
-
-        string parseWireValue = converter.Members.OfType<MethodDeclarationSyntax>()
-            .Single(p => p.Identifier.ValueText == "ParseWireValue")
-            .NormalizeWhitespace().ToString();
-        parseWireValue.Should().Contain("\"in-progress\" => Test.Models.Status.InProgress");
-        parseWireValue.Should().Contain("\"done\" => Test.Models.Status.Done");
-        parseWireValue.Should().Contain("_ => null");
-    }
-
-    [Fact]
-    public async Task Generate_NestedEnum_GeneratesSiblingLiteralConverter()
+    public async Task Generate_NestedEnum_AddsGenericLiteralConverterAttribute()
     {
         // Arrange
 
@@ -107,11 +68,11 @@ public class EnumSchemaTests
         // Assert
 
         var enumDeclaration = pet.Members.OfType<EnumDeclarationSyntax>().Should().ContainSingle().Subject;
-        var converter = pet.Members.OfType<ClassDeclarationSyntax>()
-            .Should().ContainSingle(p => p.Identifier.ValueText == enumDeclaration.Identifier.ValueText + "LiteralConverter")
-            .Subject;
-        converter.BaseList!.Types.Single().ToString().Should()
-            .Be($"Test.Serialization.Literals.Converters.EnumLiteralConverter<Test.Models.Pet.{enumDeclaration.Identifier.ValueText}>");
+        enumDeclaration.AttributeLists
+            .SelectMany(p => p.Attributes)
+            .Select(p => p.NormalizeWhitespace().ToString())
+            .Should().Contain(
+                $"Test.Serialization.Literals.LiteralConverter(typeof(Test.Serialization.Literals.Converters.EnumLiteralConverter<Test.Models.Pet.{enumDeclaration.Identifier.ValueText}>))");
     }
 
     private static ITypeGeneratorRegistry<IOpenApiSchema> CreateRegistry(OpenApiDocument document) =>

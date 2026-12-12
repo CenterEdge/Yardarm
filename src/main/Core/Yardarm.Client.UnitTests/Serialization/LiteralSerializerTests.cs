@@ -307,6 +307,18 @@ namespace Yardarm.Client.UnitTests.Serialization
         }
 
         [Fact]
+        public void Serialize_WireValueEnumWithoutEnumMember_ReturnsMemberName()
+        {
+            // Act
+
+            string result = LiteralSerializer.Serialize(WireValueEnum.NoEnumMember);
+
+            // Assert
+
+            result.Should().Be("NoEnumMember");
+        }
+
+        [Fact]
         public void Serialize_WireValueEnumUndefinedValue_ReturnsNumber()
         {
             // Act
@@ -1453,30 +1465,14 @@ namespace Yardarm.Client.UnitTests.Serialization
         }
 
         // Matches the shape EnumSchemaGenerator produces for a closed enum
-        [LiteralConverter(typeof(WireValueEnumLiteralConverter))]
+        [LiteralConverter(typeof(EnumLiteralConverter<WireValueEnum>))]
         private enum WireValueEnum
         {
             [System.Runtime.Serialization.EnumMember(Value = "in-progress")]
             InProgress,
             [System.Runtime.Serialization.EnumMember(Value = "done")]
-            Done
-        }
-
-        private sealed class WireValueEnumLiteralConverter : EnumLiteralConverter<WireValueEnum>
-        {
-            protected override string GetWireValue(WireValueEnum value) => value switch
-            {
-                WireValueEnum.InProgress => "in-progress",
-                WireValueEnum.Done => "done",
-                _ => null
-            };
-
-            protected override WireValueEnum? ParseWireValue(string value) => value switch
-            {
-                "in-progress" => WireValueEnum.InProgress,
-                "done" => WireValueEnum.Done,
-                _ => null
-            };
+            Done,
+            NoEnumMember
         }
     }
 }

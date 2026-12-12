@@ -1,36 +1,52 @@
 ﻿using System;
+using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
+using System.Reflection;
+using System.Runtime.Serialization;
 
 namespace RootNamespace.Serialization.Literals.Converters;
 
 /// <summary>
-/// Base type of literal converters for closed enums whose wire values may differ from the C# member names.
+/// Literal converter for enums which uses the <see cref="EnumMemberAttribute"/> value of each member as its
+/// wire value, falling back to the member name when the attribute is absent.
 /// </summary>
 /// <typeparam name="T">Enum type to convert.</typeparam>
 /// <remarks>
-/// Yardarm generates a subclass for each closed enum which maps members to and from the values
-/// in the OpenAPI specification without reflection, keeping the conversion trim and AOT compatible.
+/// The <see cref="DynamicallyAccessedMembersAttribute"/> on <typeparamref name="T"/> preserves the enum's fields
+/// and their attributes when trimming, so the reflection used to build the mapping is trim and AOT compatible.
+/// The mapping is built once per converter instance, and <see cref="LiteralConverterRegistry"/> caches converters.
 /// </remarks>
-internal abstract class EnumLiteralConverter<T> : ValueTypeLiteralConverter<T>
+internal sealed class EnumLiteralConverter<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicFields)] T>
+    : ValueTypeLiteralConverter<T>
     where T : struct, Enum
 {
-    /// <summary>
-    /// Gets the wire value for an enum member.
-    /// </summary>
-    /// <param name="value">Enum value.</param>
-    /// <returns>The wire value, or <c>null</c> if <paramref name="value"/> is not a known member.</returns>
-    protected abstract string? GetWireValue(T value);
+    private readonly Dictionary<T, string> _wireValues = [];
+    private readonly Dictionary<string, T> _members = new(StringComparer.Ordinal);
 
-    /// <summary>
-    /// Gets the enum member for a wire value.
-    /// </summary>
-    /// <param name="value">Wire value.</param>
-    /// <returns>The enum member, or <c>null</c> if <paramref name="value"/> is not a known wire value.</returns>
-    protected abstract T? ParseWireValue(string value);
+    public EnumLiteralConverter()
+    {
+        foreach (FieldInfo field in typeof(T).GetFields(BindingFlags.Public | BindingFlags.Static))
+        {
+            T value = (T)field.GetValue(null)!;
+            string wireValue = field.GetCustomAttribute<EnumMemberAttribute>()?.Value ?? field.Name;
+
+            // For duplicate values or wire values the first declared member wins
+            if (!_wireValues.ContainsKey(value))
+            {
+                _wireValues.Add(value, wireValue);
+            }
+
+            if (!_members.ContainsKey(wireValue))
+            {
+                _members.Add(wireValue, value);
+            }
+        }
+    }
 
     /// <inheritdoc />
     protected override T ReadCore(string value, string? format)
     {
-        if (ParseWireValue(value) is T result)
+        if (_members.TryGetValue(value, out T result))
         {
             return result;
         }
@@ -43,7 +59,7 @@ internal abstract class EnumLiteralConverter<T> : ValueTypeLiteralConverter<T>
     /// <inheritdoc />
     public override string Write(T value, string? format) =>
         // Fall back to the default formatting for values which are not known members, such as undefined numeric values
-        GetWireValue(value) ?? value.ToString();
+        _wireValues.TryGetValue(value, out string? wireValue) ? wireValue : value.ToString();
 
 #if NET6_0_OR_GREATER
 

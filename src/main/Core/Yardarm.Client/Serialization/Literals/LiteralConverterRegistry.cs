@@ -14,7 +14,14 @@ namespace RootNamespace.Serialization.Literals;
 /// Registry for <see cref="LiteralConverter{T}"/> instances.
 /// </summary>
 /// <remarks>
+/// <para>
 /// This type is thread-safe for reads (Get/TryGet), but not for writes (AddValueType/AddReferenceType). It is recommended to set up the registry once and then only read from it.
+/// </para>
+/// <para>
+/// Registered converters are defaults. A converter applied directly to a type with <see cref="LiteralConverterAttribute"/>,
+/// such as the converters on generated enums and extensible enums, takes precedence over any converter registered for
+/// that type, including for the <see cref="Nullable{T}"/> form of a value type.
+/// </para>
 /// </remarks>
 public sealed class LiteralConverterRegistry
 {
@@ -99,13 +106,6 @@ public sealed class LiteralConverterRegistry
 
     private LiteralConverter? CreateConverter(Type type)
     {
-        // Explicitly registered converters take precedence over converters from LiteralConverterAttribute,
-        // which are defaults applied to generated types such as enums
-        if (_converters.TryGetValue(type, out LiteralConverter? converter))
-        {
-            return converter;
-        }
-
         if (Nullable.GetUnderlyingType(type) is Type underlyingType)
         {
             LiteralConverter? innerConverter = _dynamicConverters.GetOrAdd(underlyingType, CreateConverterDelegate);
@@ -117,11 +117,18 @@ public sealed class LiteralConverterRegistry
         }
         else
         {
+            // A converter applied directly to the type takes precedence over registered converters, which are defaults
             LiteralConverter? attributeConverter = type.GetCustomAttribute<LiteralConverterAttribute>()?.CreateConverter();
             if (attributeConverter is not null)
             {
                 return attributeConverter;
             }
+        }
+
+        // Next, check our standard converters
+        if (_converters.TryGetValue(type, out LiteralConverter? converter))
+        {
+            return converter;
         }
 
         // No converter found
@@ -131,6 +138,9 @@ public sealed class LiteralConverterRegistry
     /// <summary>
     /// Register a custom <see cref="LiteralConverter{T}"/> for a value type. Takes precedence over built-in converters and previously registered converters.
     /// </summary>
+    /// <remarks>
+    /// Has no effect for a type with <see cref="LiteralConverterAttribute"/>, whose converter takes precedence over registered converters.
+    /// </remarks>
     /// <typeparam name="T">Type to register.</typeparam>
     /// <param name="converter">Converter for the type.</param>
     /// <param name="registerNullable">If true, automatically register a converter for <see cref="Nullable{T}"/> as well.</param>
@@ -158,6 +168,9 @@ public sealed class LiteralConverterRegistry
     /// <summary>
     /// Register a custom <see cref="LiteralConverter{T}"/> for a reference type. Takes precedence over built-in converters and previously registered converters.
     /// </summary>
+    /// <remarks>
+    /// Has no effect for a type with <see cref="LiteralConverterAttribute"/>, whose converter takes precedence over registered converters.
+    /// </remarks>
     /// <typeparam name="T">Type to register.</typeparam>
     /// <param name="converter">Converter for the type.</param>
     /// <returns>The <see cref="LiteralConverterRegistry"/> for chaining.</returns>

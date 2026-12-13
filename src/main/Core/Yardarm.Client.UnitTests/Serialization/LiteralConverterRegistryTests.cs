@@ -25,7 +25,7 @@ namespace Yardarm.Client.UnitTests.Serialization
         }
 
         [Fact]
-        public void Get_ExplicitlyRegistered_TakesPrecedenceOverAttributeConverter()
+        public void Get_ExplicitlyRegistered_AttributeConverterTakesPrecedence()
         {
             // Arrange
 
@@ -38,12 +38,12 @@ namespace Yardarm.Client.UnitTests.Serialization
 
             // Assert
 
-            converter.Write(TestEnum.InProgress, null).Should().Be("custom-InProgress");
-            converter.Read("custom-InProgress", null).Should().Be(TestEnum.InProgress);
+            converter.Write(TestEnum.InProgress, null).Should().Be("in-progress");
+            converter.Read("in-progress", null).Should().Be(TestEnum.InProgress);
         }
 
         [Fact]
-        public void Get_ExplicitlyRegisteredNullable_TakesPrecedenceOverAttributeConverter()
+        public void Get_ExplicitlyRegisteredNullable_AttributeConverterTakesPrecedence()
         {
             // Arrange
 
@@ -56,25 +56,8 @@ namespace Yardarm.Client.UnitTests.Serialization
 
             // Assert
 
-            converter.Write(TestEnum.InProgress, null).Should().Be("custom-InProgress");
-            converter.Read("custom-InProgress", null).Should().Be(TestEnum.InProgress);
-        }
-
-        [Fact]
-        public void Get_ExplicitlyRegisteredWithoutNullable_NullableWrapsExplicitConverter()
-        {
-            // Arrange
-
-            var registry = LiteralConverterRegistry.CreateDefaultRegistry()
-                .Add(new CustomEnumConverter(), registerNullable: false);
-
-            // Act
-
-            var converter = registry.Get<TestEnum?>();
-
-            // Assert
-
-            converter.Write(TestEnum.InProgress, null).Should().Be("custom-InProgress");
+            converter.Write(TestEnum.InProgress, null).Should().Be("in-progress");
+            converter.Read("in-progress", null).Should().Be(TestEnum.InProgress);
         }
 
         [LiteralConverter(typeof(EnumLiteralConverter<TestEnum>))]

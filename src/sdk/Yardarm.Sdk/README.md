@@ -53,8 +53,19 @@ To use a specification stored elsewhere, add it as an item:
 | `DefaultHttpVersion` | `1.1`, `2.0`, `3.0` | Runtime default |
 | `JsonStrict` | `true`, `false` | `false` |
 
-Standard project properties such as `AssemblyName`, `RootNamespace`, `Version`, `PackageId` and
-`KeyFile` also apply. Custom extensions are added with `YardarmExtension` items:
+Standard project properties such as `AssemblyName`, `RootNamespace`, `Version` and `PackageId` also
+apply. To strong-name the generated assembly, use the standard signing properties:
+
+```xml
+<PropertyGroup>
+  <SignAssembly>true</SignAssembly>
+  <AssemblyOriginatorKeyFile>MyKey.snk</AssemblyOriginatorKeyFile>
+</PropertyGroup>
+```
+
+`DelaySign`, `PublicSign` and `KeyContainerName` are also passed to the generator.
+
+Custom extensions are added with `YardarmExtension` items:
 
 ```xml
 <ItemGroup>

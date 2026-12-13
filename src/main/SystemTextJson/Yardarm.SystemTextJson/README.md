@@ -33,19 +33,23 @@ settings.AddExtension<Yardarm.SystemTextJson.SystemTextJsonExtension>();
 ## Serialization properties
 
 These generation properties change the generated serializer options. Set them as MSBuild properties
-with Yardarm.Sdk, or with `-p NAME=VALUE` on the command line.
+with Yardarm.Sdk, or with `-p NAME=VALUE` on the command line. The defaults shown apply when
+`JsonStrict` is not set.
 
 | Property | Effect |
 | -------- | ------ |
-| `JsonStrict=true` | Enables all of the strict settings below unless one is set explicitly |
+| `JsonStrict=true` | Starts from `JsonSerializerDefaults.Strict` and enforces required properties. The individual settings below still override it |
 | `JsonAllowDuplicateProperties` | Allow duplicate property names. Default `true` |
 | `JsonEnforceRequiredProperties` | Fail when a required property is missing. Default `false` |
 | `JsonNumberHandling` | `JsonNumberHandling` values, comma-delimited. Default `AllowReadingFromString` |
 | `JsonPropertyNameCaseInsensitive` | Match property names without regard to case. Default `true` |
 | `JsonRespectNullableAnnotations` | Fail on `null` for non-nullable properties. Default `false` |
 | `JsonRespectRequiredConstructorParameters` | Fail when a required constructor parameter is missing. Default `false` |
-| `JsonUnmappedMemberHandling` | `Skip` or `Disallow` unknown properties. Default `Skip` |
-| `UnknownDiscriminatorHandling=ReturnNull` | Return `null` instead of throwing for an unknown discriminator value |
+| `JsonUnmappedMemberHandling` | `Skip` or `Disallow` unknown properties. Default `Skip`, including with `JsonStrict=true` |
+| `UnknownDiscriminatorHandling=ReturnNull` | Return `null` instead of throwing for an unknown discriminator value. Not affected by `JsonStrict` |
+
+`JsonStrict=true` does not reject unknown properties, so that clients keep working when a server adds
+new properties. To reject them, also set `JsonUnmappedMemberHandling=Disallow`.
 
 ## Target frameworks
 

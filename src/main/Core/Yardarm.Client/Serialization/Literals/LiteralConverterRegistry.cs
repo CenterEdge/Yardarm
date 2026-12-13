@@ -99,6 +99,13 @@ public sealed class LiteralConverterRegistry
 
     private LiteralConverter? CreateConverter(Type type)
     {
+        // Explicitly registered converters take precedence over converters from LiteralConverterAttribute,
+        // which are defaults applied to generated types such as enums
+        if (_converters.TryGetValue(type, out LiteralConverter? converter))
+        {
+            return converter;
+        }
+
         if (Nullable.GetUnderlyingType(type) is Type underlyingType)
         {
             LiteralConverter? innerConverter = _dynamicConverters.GetOrAdd(underlyingType, CreateConverterDelegate);
@@ -115,12 +122,6 @@ public sealed class LiteralConverterRegistry
             {
                 return attributeConverter;
             }
-        }
-
-        // Next, check our standard converters
-        if (_converters.TryGetValue(type, out LiteralConverter? converter))
-        {
-            return converter;
         }
 
         // No converter found

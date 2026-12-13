@@ -19,6 +19,8 @@ public class RequestMultipartEncodingEnricherTests
     [InlineData("""{ "type": "string", "contentMediaType": "image/png" }""", "text/plain")]
     // Generated as string, which can only be sent as text
     [InlineData("""{ "type": "string", "contentEncoding": "base64url" }""", "text/plain")]
+    [InlineData("""{ "type": "string", "contentEncoding": "base64", "enum": ["YQ==", "Yg=="] }""", "text/plain")]
+    [InlineData("""{ "type": "string", "contentEncoding": "base64", "x-extensible-enum": ["YQ=="] }""", "text/plain")]
     [InlineData("""{ "type": "object" }""", "application/json")]
     public void SelectDefaultMediaTypes_Schema_ReturnsDefault(string schemaJson, string expected)
     {
@@ -35,6 +37,29 @@ public class RequestMultipartEncodingEnricherTests
         // Assert
 
         result.Should().Equal($"\"{expected}\"");
+    }
+
+    [Theory]
+    [InlineData("""{ "type": "string", "contentEncoding": "base64" }""", true)]
+    [InlineData("""{ "type": "string", "contentEncoding": "BASE64", "format": "binary" }""", true)]
+    [InlineData("""{ "type": "string", "format": "byte" }""", false)]
+    [InlineData("""{ "type": "string", "contentEncoding": "base64url" }""", false)]
+    [InlineData("""{ "type": "string", "contentEncoding": "base64", "enum": ["YQ=="] }""", false)]
+    [InlineData("""{ "type": "string", "contentEncoding": "base64", "x-extensible-enum": ["YQ=="] }""", false)]
+    [InlineData("""{ "contentMediaType": "image/png" }""", false)]
+    public void IsBase64EncodedByteArray_Schema_ReturnsExpected(string schemaJson, bool expected)
+    {
+        // Arrange
+
+        IOpenApiSchema schema = Parse(schemaJson);
+
+        // Act
+
+        bool result = RequestMultipartEncodingEnricher.IsBase64EncodedByteArray(schema);
+
+        // Assert
+
+        result.Should().Be(expected);
     }
 
     private static IOpenApiSchema Parse(string schemaJson) =>

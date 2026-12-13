@@ -824,5 +824,92 @@ namespace Yardarm.Client.UnitTests.Serialization
         }
 
         #endregion
+
+        #region byte[]
+
+        // Encodes to "/w==", which contains a path separator
+        private static readonly byte[] s_bytes = [0xFF];
+
+        [Theory]
+        [InlineData(nameof(PathSegmentStyle.Simple), null, "%2Fw%3D%3D")]
+        [InlineData(nameof(PathSegmentStyle.Simple), "byte", "%2Fw%3D%3D")]
+        [InlineData(nameof(PathSegmentStyle.Label), null, ".%2Fw%3D%3D")]
+        [InlineData(nameof(PathSegmentStyle.Matrix), null, ";id=%2Fw%3D%3D")]
+        public void Serialize_ByteArray_ReturnsEscapedBase64(string style, string format, string expected)
+        {
+            // Act
+
+            string result = PathSegmentSerializer.Serialize("id", s_bytes, Enum.Parse<PathSegmentStyle>(style), format);
+
+            // Assert
+
+            result.Should().Be(expected);
+        }
+
+        [Fact]
+        public void Build_ByteArray_ReturnsEscapedBase64()
+        {
+            // Act
+
+            var result = PathSegmentSerializer.Build($"/files/{s_bytes}");
+
+            // Assert
+
+            result.Should().Be("/files/%2Fw%3D%3D");
+        }
+
+        [Fact]
+        public void Build_ByteArrayWithFormat_ReturnsEscapedBase64()
+        {
+            // Act
+
+            var result = PathSegmentSerializer.Build($"/files/{s_bytes:byte}");
+
+            // Assert
+
+            result.Should().Be("/files/%2Fw%3D%3D");
+        }
+
+        [Fact]
+        public void Build_ByteArrayLabel_ReturnsEscapedBase64()
+        {
+            // Act
+
+            var result = PathSegmentSerializer.Build($"/files/{s_bytes,1:byte}");
+
+            // Assert
+
+            result.Should().Be("/files/.%2Fw%3D%3D");
+        }
+
+        [Fact]
+        public void Build_ByteArrayMatrix_ReturnsEscapedBase64()
+        {
+            // Act
+
+            var result = PathSegmentSerializer.Build($"/files/{s_bytes,4:idbyte}");
+
+            // Assert
+
+            result.Should().Be("/files/;id=%2Fw%3D%3D");
+        }
+
+        [Fact]
+        public void Build_NullByteArray_ReturnsEmpty()
+        {
+            // Arrange
+
+            byte[] bytes = null;
+
+            // Act
+
+            var result = PathSegmentSerializer.Build($"/files/{bytes}");
+
+            // Assert
+
+            result.Should().Be("/files/");
+        }
+
+        #endregion
     }
 }

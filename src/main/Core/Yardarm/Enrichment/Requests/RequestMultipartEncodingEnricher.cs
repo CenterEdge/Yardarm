@@ -195,23 +195,37 @@ namespace Yardarm.Enrichment.Requests
                         IdentifierName("p"),
                         IdentifierName(_propertyNameFormatter.Format(propertyName + "-Details"))))),
                 Argument(SyntaxHelpers.StringLiteral(propertyName))
-            }.Concat(mediaTypes);
+            };
+
+            bool isBase64Encoded = IsBase64EncodedByteArray(propertySchema);
+            if (isBase64Encoded)
+            {
+                arguments = [.. arguments, Argument(SyntaxHelpers.StringLiteral("base64"))];
+            }
 
             return Argument(InvocationExpression(
                 MemberAccessExpression(SyntaxKind.SimpleMemberAccessExpression,
                     _serializationNamespace.MultipartPropertyInfo(classIdentifier),
-                    IdentifierName("Create")),
-                ArgumentList(SeparatedList(arguments))));
+                    IdentifierName(isBase64Encoded ? "CreateWithContentEncoding" : "Create")),
+                ArgumentList(SeparatedList(arguments.Concat(mediaTypes)))));
         }
 
+        // A part generated as byte[] from contentEncoding: base64. Other encodings, such as base64url, and enums
+        // are generated as string or enum types and sent as text.
+        internal static bool IsBase64EncodedByteArray(IOpenApiSchema schema) =>
+            schema.GetBinaryContentKind() is BinaryContentKind.Base64
+            && schema.ContentEncoding is not null
+            && schema.Enum is null or { Count: 0 }
+            && schema.Extensions?.ContainsKey("x-extensible-enum") != true;
+
         // The defaults follow the OpenAPI Encoding Object, which does not take contentMediaType into account.
-        // A string with contentEncoding defaults to application/octet-stream, but only when it is generated
-        // as byte[] can it be sent that way. Other encodings, such as base64url, are generated as string.
+        // A string with contentEncoding defaults to application/octet-stream and is sent with the matching
+        // Content-Transfer-Encoding.
         internal static ArgumentSyntax[] SelectDefaultMediaTypes(IOpenApiSchema schema) =>
             schema switch
             {
                 _ when schema.GetBinaryContentKind() is BinaryContentKind.Binary => OctetStreamEncoding,
-                _ when schema.GetBinaryContentKind() is BinaryContentKind.Base64 && schema.ContentEncoding is not null => OctetStreamEncoding,
+                _ when IsBase64EncodedByteArray(schema) => OctetStreamEncoding,
                 _ when schema.IsType(JsonSchemaType.String) && schema.Format is "base64" => OctetStreamEncoding,
                 _ when schema.IsType(JsonSchemaType.Object) => JsonEncoding,
                 _ when schema.IsType(JsonSchemaType.Array) && schema.Items is not null && schema.Items.IsType(JsonSchemaType.Object) => JsonEncoding,

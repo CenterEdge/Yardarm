@@ -308,6 +308,29 @@ internal ref struct PathSegmentInterpolatedStringHandler
         }
     }
 
+    // byte[] is IEnumerable<byte>, so without these overloads it would bind to the list overloads or to object.
+    // The value is written as escaped standard base64.
+
+    public void AppendFormatted(byte[]? value) => AppendBase64(value);
+
+    // Reduces IL size at the callsite when there is no alignment
+    public void AppendFormatted(byte[]? value, string? format) => AppendBase64(value);
+
+    public void AppendFormatted(byte[]? value, int alignment, string? format = null)
+    {
+        AppendStyle(alignment, format);
+
+        AppendBase64(value);
+    }
+
+    private void AppendBase64(byte[]? value)
+    {
+        if (value is not null)
+        {
+            AppendLiteral(PathSegmentSerializer.EscapeBase64(value));
+        }
+    }
+
     public void AppendFormatted(object value)
     {
         int charsWritten;

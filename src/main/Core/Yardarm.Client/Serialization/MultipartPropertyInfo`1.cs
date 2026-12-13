@@ -46,4 +46,16 @@ public abstract class MultipartPropertyInfo<T>
         Func<T, TProperty> propertyGetter, Func<T, MultipartFieldDetails?> detailsGetter,
         string propertyName, params string[] mediaTypes) =>
         new MultipartPropertyInfo<T, TProperty>(propertyGetter, detailsGetter, propertyName, mediaTypes);
+
+    /// <summary>
+    /// Creates a property whose part body is encoded with the given <c>contentEncoding</c>, such as <c>base64</c>.
+    /// The part is sent with a matching <c>Content-Transfer-Encoding</c> header.
+    /// </summary>
+    public static MultipartPropertyInfo<T> CreateWithContentEncoding<TProperty>(
+        Func<T, TProperty> propertyGetter, Func<T, MultipartFieldDetails?> detailsGetter,
+        string propertyName, string contentEncoding, params string[] mediaTypes) =>
+        new MultipartPropertyInfo<T, TProperty>(propertyGetter, detailsGetter, propertyName, mediaTypes)
+        {
+            ContentEncoding = contentEncoding
+        };
 }

@@ -61,6 +61,37 @@
         }
       }
     },
+    "/files/by-hash/{hash}": {
+      "get": {
+        "operationId": "getFileByHash",
+        "tags": [
+          "Files"
+        ],
+        "parameters": [
+          {
+            "name": "hash",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "contentEncoding": "base64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "contentMediaType": "application/octet-stream"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/files/{id}": {
       "parameters": [
         {

@@ -5,10 +5,10 @@
 
     <Nullable>enable</Nullable>
 
-    <PublishRepositoryUrl>true</PublishRepositoryUrl>
     <IncludeSymbols>true</IncludeSymbols>
     <SymbolPackageFormat>snupkg</SymbolPackageFormat>
     <Description>Extension for Yardarm to generate SDKs that use Microsoft.Extensions.Http for dependency injection.</Description>
+    <PackageTags>$(PackageTags);HttpClientFactory;DependencyInjection;Extension</PackageTags>
   </PropertyGroup>
 
   <ItemGroup>

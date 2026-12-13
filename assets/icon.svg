@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+  <title id="title">Yardarm — C# OpenAPI SDK generator</title>
+  <desc id="desc">A C# specification sheet hanging from a brass yardarm and mast above teal waves, on a deep navy rounded-square background.</desc>
+  <defs>
+    <linearGradient id="navy" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#062746"/>
+      <stop offset="0.55" stop-color="#082541"/>
+      <stop offset="1" stop-color="#031b32"/>
+    </linearGradient>
+    <radialGradient id="navyGlow" cx="50%" cy="38%" r="72%">
+      <stop offset="0" stop-color="#174565" stop-opacity=".38"/>
+      <stop offset="1" stop-color="#061b31" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="brass" x1="0" y1="0" x2="0.9" y2="1">
+      <stop offset="0" stop-color="#ffe08c"/>
+      <stop offset=".28" stop-color="#f9b83e"/>
+      <stop offset=".62" stop-color="#d98b1d"/>
+      <stop offset="1" stop-color="#a96116"/>
+    </linearGradient>
+    <linearGradient id="brassBright" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffdf86"/>
+      <stop offset=".45" stop-color="#fbbd48"/>
+      <stop offset="1" stop-color="#e79a25"/>
+    </linearGradient>
+    <linearGradient id="paper" x1="0" y1="0" x2=".9" y2="1">
+      <stop offset="0" stop-color="#fff9e8"/>
+      <stop offset=".55" stop-color="#fbf3dc"/>
+      <stop offset="1" stop-color="#f0e5c9"/>
+    </linearGradient>
+    <linearGradient id="fold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#eee4ce"/>
+      <stop offset="1" stop-color="#d6c9ae"/>
+    </linearGradient>
+    <linearGradient id="tealWave" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#54c5c5"/>
+      <stop offset=".55" stop-color="#35aeb5"/>
+      <stop offset="1" stop-color="#16859b"/>
+    </linearGradient>
+    <filter id="softShadow" x="-25%" y="-25%" width="150%" height="165%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="4" result="blur"/>
+      <feOffset in="blur" dy="5" result="offset"/>
+      <feComponentTransfer in="offset" result="shadow"><feFuncA type="linear" slope=".38"/></feComponentTransfer>
+      <feMerge><feMergeNode in="shadow"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <clipPath id="tileClip"><rect x="4" y="4" width="504" height="504" rx="94"/></clipPath>
+  </defs>
+
+  <!-- Deep navy package tile, with transparent corners. -->
+  <rect x="4" y="4" width="504" height="504" rx="94" fill="url(#navy)"/>
+  <g clip-path="url(#tileClip)">
+    <rect x="4" y="4" width="504" height="504" fill="url(#navyGlow)"/>
+    <path d="M24 146 H488 M24 381 H488" stroke="#4b7890" stroke-opacity=".055" stroke-width="2"/>
+  </g>
+  <rect x="5.5" y="5.5" width="501" height="501" rx="92.5" fill="none" stroke="#06182b" stroke-width="3" opacity=".85"/>
+
+  <!-- Rigging behind the mast and spar. -->
+  <g fill="none" stroke="#fff1d1" stroke-width="4.2" stroke-linecap="round" opacity=".96">
+    <path d="M76 143 L235 57"/>
+    <path d="M277 57 L437 143"/>
+    <path d="M76 165 L164 215"/>
+    <path d="M348 215 L437 165"/>
+  </g>
+
+  <!-- Central mast and cap. -->
+  <g stroke="#061b30" stroke-width="7" stroke-linejoin="round">
+    <path d="M234 54 Q234 46 244 44 H269 Q279 46 279 55 L282 157 H230 Z" fill="url(#brass)"/>
+    <path d="M235 58 L250 54 L250 156 H233 Z" fill="#ffcf64" opacity=".62" stroke="none"/>
+    <path d="M256 52 H272 L277 156 H256 Z" fill="#b96d17" opacity=".32" stroke="none"/>
+    <path d="M229 54 Q229 33 256 32 Q284 33 284 54 L284 66 Q283 75 273 78 H240 Q229 75 228 66 Z" fill="url(#brassBright)"/>
+    <path d="M232 61 Q256 49 281 61 L281 68 Q256 58 231 69 Z" fill="#d98719" stroke="none" opacity=".72"/>
+  </g>
+
+  <!-- Brass yardarm: the horizontal spar that gives the package its name. -->
+  <g stroke="#061b30" stroke-width="7" stroke-linejoin="round">
+    <path d="M53 139 Q44 139 41 149 Q38 160 48 169 Q54 174 64 170 L448 170 Q458 172 466 164 Q474 154 465 144 Q460 138 450 139 Z" fill="url(#brass)"/>
+    <path d="M58 143 H454 Q463 143 463 151 H50 Q50 145 58 143 Z" fill="#ffd15e" stroke="none" opacity=".9"/>
+    <path d="M62 163 H450" stroke="#a85f17" stroke-width="4" opacity=".58"/>
+    <circle cx="55" cy="155" r="16.5" fill="url(#brassBright)"/>
+    <circle cx="456" cy="155" r="16.5" fill="url(#brassBright)"/>
+    <path d="M44 151 Q55 137 68 150" fill="none" stroke="#ffe6a3" stroke-width="3" opacity=".68"/>
+    <path d="M445 151 Q456 137 469 150" fill="none" stroke="#ffe6a3" stroke-width="3" opacity=".68"/>
+  </g>
+
+  <!-- The mast continues below the hanging spec sheet. -->
+  <g stroke="#061b30" stroke-width="7" stroke-linejoin="round">
+    <path d="M232 378 H280 L281 423 Q256 428 231 422 Z" fill="url(#brass)"/>
+    <path d="M237 382 H251 V423 H235 Z" fill="#ffd36c" stroke="none" opacity=".65"/>
+    <path d="M257 382 H275 V424 H257 Z" fill="#bd751d" stroke="none" opacity=".5"/>
+  </g>
+
+  <!-- OpenAPI document, with a folded upper-right corner. -->
+  <g filter="url(#softShadow)">
+    <path d="M160 155 L308 153 L365 211 L362 374 Q361 394 342 394 L143 379 Q154 308 155 237 Z"
+          fill="url(#paper)" stroke="#061b30" stroke-width="6.5" stroke-linejoin="round"/>
+    <path d="M308 155 L365 211 L328 210 Q315 207 314 192 Z" fill="url(#fold)"/>
+    <path d="M308 155 L314 192 Q315 207 328 210" fill="none" stroke="#d8cdb6" stroke-width="5" stroke-linecap="round"/>
+    <path d="M314 192 L365 211" fill="none" stroke="#c9bea7" stroke-width="2" opacity=".68"/>
+  </g>
+
+  <!-- C# lettering is converted to vector outlines for portability. -->
+  <g fill="#08627a"><path d="M1372 82Q1266 27 1151.0 -1.0Q1036 -29 911 -29Q538 -29 320.0 179.5Q102 388 102 745Q102 1103 320.0 1311.5Q538 1520 911 1520Q1036 1520 1151.0 1492.0Q1266 1464 1372 1409V1100Q1265 1173 1161.0 1207.0Q1057 1241 942 1241Q736 1241 618.0 1109.0Q500 977 500 745Q500 514 618.0 382.0Q736 250 942 250Q1057 250 1161.0 284.0Q1265 318 1372 391Z" transform="matrix(0.061975 0 0 -0.061975 168.679 294.203)" /></g>
+  <g fill="#e29a20"><path d="M911 1470 815 1085H1079L1176 1470H1397L1300 1085H1577V872H1247L1178 598H1462V383H1126L1030 0H809L905 383H641L545 0H322L418 383H139V598H467L537 872H254V1085H592L688 1470ZM1024 872H760L690 598H954Z" transform="matrix(0.045897 0 0 -0.055782 266.620 295.000)" /></g>
+
+  <!-- Abstract generated-code lines. -->
+  <g stroke-linecap="round">
+    <path d="M176 315 H316" stroke="#0c6c80" stroke-width="12"/>
+    <path d="M176 340 H252" stroke="#df941d" stroke-width="12"/>
+    <path d="M176 365 H316" stroke="#0c6c80" stroke-width="12"/>
+  </g>
+
+  <!-- Stylized sea beneath the mast. -->
+  <path d="M36 415 C91 380 139 385 190 410 C237 433 273 443 317 424 C371 399 410 382 476 416 C430 398 393 407 350 433 C299 464 254 462 199 437 C137 410 97 395 36 415 Z"
+        fill="url(#tealWave)"/>
+  <path d="M43 445 C102 414 143 416 194 440 C246 465 286 475 337 454 C391 431 426 421 470 445 C422 431 393 441 346 467 C291 495 246 489 190 465 C132 439 95 430 43 445 Z"
+        fill="#08718a" opacity=".9"/>
+</svg>

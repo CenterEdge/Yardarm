@@ -1,4 +1,4 @@
-# Yardarm
+# <img src="assets/icon.png" alt="" width="40" height="40" /> Yardarm
 
 ![Build](https://github.com/CenterEdge/Yardarm/workflows/Build/badge.svg?branch=main&event=push)
 [![NuGet](https://img.shields.io/nuget/dt/Yardarm?label=NuGet&logo=NuGet)](https://www.nuget.org/packages/Yardarm)

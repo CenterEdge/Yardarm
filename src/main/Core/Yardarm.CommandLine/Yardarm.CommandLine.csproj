@@ -24,8 +24,8 @@
     -->
     <ServerGarbageCollection>true</ServerGarbageCollection>
 
-    <PublishRepositoryUrl>true</PublishRepositoryUrl>
     <Description>Command-line tool to generate C# SDKs directly from OpenAPI 3 specifications using the Roslyn compiler.</Description>
+    <PackageTags>$(PackageTags);Generator;CLI;dotnet-tool</PackageTags>
 
     <PackAsTool>true</PackAsTool>
     <ToolCommandName>yardarm</ToolCommandName>

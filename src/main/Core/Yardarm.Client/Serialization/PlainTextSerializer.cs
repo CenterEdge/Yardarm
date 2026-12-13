@@ -7,6 +7,7 @@ using System.Net.Mime;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+using RootNamespace.Serialization.Literals;
 
 // ReSharper disable once CheckNamespace
 namespace RootNamespace.Serialization;
@@ -26,17 +27,15 @@ public class PlainTextSerializer : ITypeSerializer
             };
         }
 
-        return new StringContent(Serialize(value), Encoding.UTF8, mediaType);
-    }
+        // byte[] is generated from contentEncoding: base64 or format: byte, so it is sent as standard base64 text.
+        // Check the runtime type because LiteralSerializer finds converters by T, which may be object.
+        string text = value is byte[] bytes
+            ? Convert.ToBase64String(bytes)
+            // Other scalars use the same literal formatting as parameters, so enums are sent as their wire values
+            : LiteralSerializer.Serialize(value);
 
-    // byte[] is generated from contentEncoding: base64 or format: byte, so it is sent as standard base64 text
-    private static string Serialize<T>(T value) =>
-        value switch
-        {
-            null => "",
-            byte[] bytes => Convert.ToBase64String(bytes),
-            _ => value.ToString() ?? ""
-        };
+        return new StringContent(text, Encoding.UTF8, mediaType);
+    }
 
     public ValueTask<T> DeserializeAsync<T>(HttpContent content, ISerializationData? serializationData) =>
         DeserializeAsync<T>(content, serializationData, default);
@@ -62,7 +61,8 @@ public class PlainTextSerializer : ITypeSerializer
         string value = await content.ReadAsStringAsync().ConfigureAwait(false);
 #endif
 
-        return Deserialize<T>(value);
+        // Scalars use the same literal parsing as parameters, so enums are read by their wire values
+        return LiteralSerializer.Deserialize<T>(value);
     }
 
     public HttpContent SerializeSequence<TSequence, TElement>(TSequence value, string mediaType,
@@ -73,20 +73,4 @@ public class PlainTextSerializer : ITypeSerializer
     public ValueTask<TSequence> DeserializeSequenceAsync<TSequence, TElement>(HttpContent content,
         ISerializationData? serializationData = null, CancellationToken cancellationToken = default)
         => DeserializeAsync<TSequence>(content, serializationData, cancellationToken);
-
-    private static T Deserialize<T>(string value)
-    {
-        if (typeof(T) == typeof(string) || typeof(T) == typeof(object))
-        {
-            return (T)(object)value;
-        }
-
-        if (typeof(T) == typeof(byte[]))
-        {
-            return (T)(object)Convert.FromBase64String(value);
-        }
-
-        ThrowHelper.ThrowInvalidOperationException($"Type '{typeof(T).FullName}' is not supported for deserialization by {nameof(PlainTextSerializer)}.");
-        return default; // unreachable
-    }
 }

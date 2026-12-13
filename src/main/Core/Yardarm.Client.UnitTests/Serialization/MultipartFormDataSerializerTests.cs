@@ -100,6 +100,28 @@ namespace Yardarm.Client.UnitTests.Serialization
             part.Headers.ContentType!.MediaType.Should().Be("text/plain");
         }
 
+        [Fact]
+        public async Task Serialize_EnumWithTextPlainContentType_SendsWireValue()
+        {
+            // Arrange
+
+            var data = new MultipartFormDataSerializationData<Body>(
+                MultipartPropertyInfo<Body>.Create(
+                    p => p.Status, _ => null, "status", "text/plain"));
+
+            var serializer = new MultipartFormDataSerializer(TypeSerializerRegistry.CreateDefaultRegistry());
+
+            // Act
+
+            HttpContent result = serializer.Serialize(new Body { Status = PlainTextSerializerTests.WireValueEnum.InProgress },
+                "multipart/form-data", data);
+
+            // Assert
+
+            HttpContent part = ((MultipartFormDataContent)result).Single();
+            (await part.ReadAsStringAsync()).Should().Be("in-progress");
+        }
+
         private sealed class Body
         {
             public byte[] Data { get; set; }
@@ -107,6 +129,8 @@ namespace Yardarm.Client.UnitTests.Serialization
             public Stream File { get; set; }
 
             public string Text { get; set; }
+
+            public PlainTextSerializerTests.WireValueEnum Status { get; set; }
         }
     }
 }

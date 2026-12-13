@@ -14,6 +14,9 @@ public class DefaultSchemaGeneratorFactory(GenerationContext context) : ITypeGen
     private ObjectFactory<ExternallyDiscriminatedUnionSchemaGenerator> ExternallyDiscriminatedUnionFactory => field ??=
         ActivatorUtilities.CreateFactory<ExternallyDiscriminatedUnionSchemaGenerator>([ typeof(ILocatedOpenApiElement<IOpenApiSchema>), typeof(GenerationContext), typeof(ITypeGenerator) ]);
 
+    private ObjectFactory<EnumSchemaGenerator> EnumFactory => field ??=
+        ActivatorUtilities.CreateFactory<EnumSchemaGenerator>([typeof(ILocatedOpenApiElement<IOpenApiSchema>), typeof(GenerationContext), typeof(ITypeGenerator)]);
+
     private ObjectFactory<ExtensibleEnumSchemaGenerator> ExtensibleEnumFactory => field ??=
         ActivatorUtilities.CreateFactory<ExtensibleEnumSchemaGenerator>([typeof(ILocatedOpenApiElement<IOpenApiSchema>), typeof(ITypeGenerator), typeof(List<string>)]);
 
@@ -69,7 +72,7 @@ public class DefaultSchemaGeneratorFactory(GenerationContext context) : ITypeGen
     {
         if (element.Element.Enum is { Count: > 0 })
         {
-            return new EnumSchemaGenerator(element, context, parent);
+            return EnumFactory(context.GenerationServices, [element, context, parent]);
         }
 
         if (element.Element.Extensions?.TryGetValue("x-extensible-enum", out IOpenApiExtension? extension) == true

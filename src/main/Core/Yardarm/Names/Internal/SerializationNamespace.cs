@@ -9,6 +9,9 @@ namespace Yardarm.Names.Internal
     internal class SerializationNamespace : ISerializationNamespace
     {
         public NameSyntax HeaderSerializer { get; }
+        public NameSyntax LiteralConverterAttribute { get; }
+        private NameSyntax LiteralsName { get; }
+        private NameSyntax LiteralConvertersName { get; }
         public NameSyntax Name { get; }
         public NameSyntax ISerializationData { get; }
         public NameSyntax ITypeSerializer { get; }
@@ -30,6 +33,18 @@ namespace Yardarm.Names.Internal
             HeaderSerializer = QualifiedName(
                 Name,
                 IdentifierName("HeaderSerializer"));
+
+            LiteralsName = QualifiedName(
+                Name,
+                IdentifierName("Literals"));
+
+            LiteralConvertersName = QualifiedName(
+                LiteralsName,
+                IdentifierName("Converters"));
+
+            LiteralConverterAttribute = QualifiedName(
+                LiteralsName,
+                IdentifierName("LiteralConverter"));
 
             ISerializationData = QualifiedName(
                 Name,
@@ -71,6 +86,18 @@ namespace Yardarm.Names.Internal
                 Name,
                 IdentifierName("UnknownMediaTypeException"));
         }
+
+        public NameSyntax EnumLiteralConverter(TypeSyntax enumType) =>
+            QualifiedName(
+                LiteralConvertersName,
+                GenericName(Identifier("EnumLiteralConverter"),
+                    TypeArgumentList(SingletonSeparatedList(enumType))));
+
+        public NameSyntax ExtensibleEnumLiteralConverter(TypeSyntax enumType) =>
+            QualifiedName(
+                LiteralConvertersName,
+                GenericName(Identifier("ExtensibleEnumLiteralConverter"),
+                    TypeArgumentList(SingletonSeparatedList(enumType))));
 
         public NameSyntax MultipartFormDataSerializationData(TypeSyntax type) =>
             QualifiedName(

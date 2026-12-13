@@ -271,6 +271,66 @@ namespace Yardarm.Client.UnitTests.Serialization
         }
 
         [Fact]
+        public void Serialize_WireValueEnum_ReturnsWireValue()
+        {
+            // Act
+
+            string result = LiteralSerializer.Serialize(WireValueEnum.InProgress);
+
+            // Assert
+
+            result.Should().Be("in-progress");
+        }
+
+        [Fact]
+        public void Serialize_NullableWireValueEnum_ReturnsWireValue()
+        {
+            // Act
+
+            string result = LiteralSerializer.Serialize<WireValueEnum?>(WireValueEnum.InProgress);
+
+            // Assert
+
+            result.Should().Be("in-progress");
+        }
+
+        [Fact]
+        public void Serialize_NullableWireValueEnum_ReturnsEmptyStringForNull()
+        {
+            // Act
+
+            string result = LiteralSerializer.Serialize<WireValueEnum?>(null);
+
+            // Assert
+
+            result.Should().Be("");
+        }
+
+        [Fact]
+        public void Serialize_WireValueEnumWithoutEnumMember_ReturnsMemberName()
+        {
+            // Act
+
+            string result = LiteralSerializer.Serialize(WireValueEnum.NoEnumMember);
+
+            // Assert
+
+            result.Should().Be("NoEnumMember");
+        }
+
+        [Fact]
+        public void Serialize_WireValueEnumUndefinedValue_ReturnsNumber()
+        {
+            // Act
+
+            string result = LiteralSerializer.Serialize((WireValueEnum)99);
+
+            // Assert
+
+            result.Should().Be("99");
+        }
+
+        [Fact]
         public void Serialize_ExtensibleEnum_ReturnsString()
         {
             // Act
@@ -620,6 +680,91 @@ namespace Yardarm.Client.UnitTests.Serialization
 
             result.Should().BeTrue();
             buffer[..charsWritten].ToString().Should().Be("Ordinal");
+        }
+
+        [Fact]
+        public void TrySerialize_WireValueEnum_ReturnsWireValue()
+        {
+            // Arrange
+
+            Span<char> buffer = stackalloc char[256];
+
+            // Act
+
+            bool result = LiteralSerializer.TrySerialize(WireValueEnum.InProgress, default, buffer, out var charsWritten);
+
+            // Assert
+
+            result.Should().BeTrue();
+            buffer[..charsWritten].ToString().Should().Be("in-progress");
+        }
+
+        [Fact]
+        public void TrySerialize_NullableWireValueEnum_ReturnsWireValue()
+        {
+            // Arrange
+
+            Span<char> buffer = stackalloc char[256];
+
+            // Act
+
+            bool result = LiteralSerializer.TrySerialize<WireValueEnum?>(WireValueEnum.InProgress, default, buffer, out var charsWritten);
+
+            // Assert
+
+            result.Should().BeTrue();
+            buffer[..charsWritten].ToString().Should().Be("in-progress");
+        }
+
+        [Fact]
+        public void TrySerialize_WireValueEnumUndefinedValue_ReturnsNumber()
+        {
+            // Arrange
+
+            Span<char> buffer = stackalloc char[256];
+
+            // Act
+
+            bool result = LiteralSerializer.TrySerialize((WireValueEnum)99, default, buffer, out var charsWritten);
+
+            // Assert
+
+            result.Should().BeTrue();
+            buffer[..charsWritten].ToString().Should().Be("99");
+        }
+
+        [Fact]
+        public void TrySerialize_WireValueEnumUndefinedValue_FailsWhenBufferTooSmall()
+        {
+            // Arrange
+
+            Span<char> buffer = stackalloc char[1];
+
+            // Act
+
+            bool result = LiteralSerializer.TrySerialize((WireValueEnum)99, default, buffer, out var charsWritten);
+
+            // Assert
+
+            result.Should().BeFalse();
+            charsWritten.Should().Be(0);
+        }
+
+        [Fact]
+        public void TrySerialize_WireValueEnum_FailsWhenBufferTooSmall()
+        {
+            // Arrange
+
+            Span<char> buffer = stackalloc char[5];
+
+            // Act
+
+            bool result = LiteralSerializer.TrySerialize(WireValueEnum.InProgress, default, buffer, out var charsWritten);
+
+            // Assert
+
+            result.Should().BeFalse();
+            charsWritten.Should().Be(0);
         }
 
         #endregion
@@ -1198,6 +1343,66 @@ namespace Yardarm.Client.UnitTests.Serialization
         }
 
         [Fact]
+        public void Deserialize_WireValueEnum_ReturnsMember()
+        {
+            // Act
+
+            WireValueEnum result = LiteralSerializer.Deserialize<WireValueEnum>("in-progress");
+
+            // Assert
+
+            result.Should().Be(WireValueEnum.InProgress);
+        }
+
+        [Fact]
+        public void Deserialize_NullableWireValueEnum_ReturnsMember()
+        {
+            // Act
+
+            WireValueEnum? result = LiteralSerializer.Deserialize<WireValueEnum?>("in-progress");
+
+            // Assert
+
+            result.Should().Be(WireValueEnum.InProgress);
+        }
+
+        [Fact]
+        public void Deserialize_NullableWireValueEnum_ReturnsNull()
+        {
+            // Act
+
+            WireValueEnum? result = LiteralSerializer.Deserialize<WireValueEnum?>(null);
+
+            // Assert
+
+            result.Should().BeNull();
+        }
+
+        [Fact]
+        public void Deserialize_WireValueEnumMemberName_ReturnsMember()
+        {
+            // Act
+
+            WireValueEnum result = LiteralSerializer.Deserialize<WireValueEnum>("InProgress");
+
+            // Assert
+
+            result.Should().Be(WireValueEnum.InProgress);
+        }
+
+        [Fact]
+        public void Deserialize_WireValueEnumUnknownValue_Throws()
+        {
+            // Act
+
+            Action act = () => LiteralSerializer.Deserialize<WireValueEnum>("unknown");
+
+            // Assert
+
+            act.Should().Throw<ArgumentException>();
+        }
+
+        [Fact]
         public void Deserialize_ExtensibleEnum_ReturnsValue()
         {
             // Act
@@ -1246,6 +1451,31 @@ namespace Yardarm.Client.UnitTests.Serialization
             result.Should().Be("2020-01-02,2021-02-03");
         }
 
+        [Fact]
+        public void JoinListT_WireValueEnum_SerializesWireValues()
+        {
+            // Act
+
+            var result = LiteralSerializer.JoinList(",",
+                new[] {WireValueEnum.InProgress, WireValueEnum.Done});
+
+            // Assert
+
+            result.Should().Be("in-progress,done");
+        }
+
+        [Fact]
+        public void DeserializeListT_WireValueEnum_ReturnsMembers()
+        {
+            // Act
+
+            var result = LiteralSerializer.DeserializeList<WireValueEnum>(["in-progress", "done"]);
+
+            // Assert
+
+            result.Should().Equal(WireValueEnum.InProgress, WireValueEnum.Done);
+        }
+
         #endregion
 
         [LiteralConverter(typeof(CustomConverter))]
@@ -1266,6 +1496,17 @@ namespace Yardarm.Client.UnitTests.Serialization
             public static ExtensibleEnum Case2 { get; } = new(nameof(Case2));
 
             public static ExtensibleEnum Create(string value) => new(value);
+        }
+
+        // Matches the shape EnumSchemaGenerator produces for a closed enum
+        [LiteralConverter(typeof(EnumLiteralConverter<WireValueEnum>))]
+        private enum WireValueEnum
+        {
+            [System.Runtime.Serialization.EnumMember(Value = "in-progress")]
+            InProgress,
+            [System.Runtime.Serialization.EnumMember(Value = "done")]
+            Done,
+            NoEnumMember
         }
     }
 }

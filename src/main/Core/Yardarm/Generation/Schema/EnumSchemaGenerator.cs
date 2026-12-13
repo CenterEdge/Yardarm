@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json.Nodes;
@@ -17,10 +18,15 @@ namespace Yardarm.Generation.Schema
 
         protected override NameKind NameKind => NameKind.Enum;
 
+        protected ISerializationNamespace SerializationNamespace { get; }
+
         public EnumSchemaGenerator(ILocatedOpenApiElement<IOpenApiSchema> schemaElement, GenerationContext context,
-            ITypeGenerator? parent)
+            ITypeGenerator? parent, ISerializationNamespace serializationNamespace)
             : base(schemaElement, context, parent)
         {
+            ArgumentNullException.ThrowIfNull(serializationNamespace);
+
+            SerializationNamespace = serializationNamespace;
         }
 
         public override IEnumerable<MemberDeclarationSyntax> Generate()
@@ -35,6 +41,8 @@ namespace Yardarm.Generation.Schema
 
             yield return SyntaxFactory.EnumDeclaration(enumName)
                 .AddElementAnnotation(Element, Context.ElementRegistry)
+                .AddAttributeLists(SyntaxFactory.AttributeList().AddAttributes(LiteralConverterAttribute(fullName))
+                    .WithTrailingTrivia(SyntaxFactory.ElasticCarriageReturnLineFeed))
                 .AddModifiers(SyntaxFactory.Token(SyntaxKind.PublicKeyword))
                 .AddMembers(Schema.Enum!
                     .OfType<JsonValue>()
@@ -62,6 +70,12 @@ namespace Yardarm.Generation.Schema
                     CreateEnumMemberAttribute(stringValue))
                     .WithTrailingTrivia(SyntaxFactory.ElasticCarriageReturnLineFeed));
         }
+
+        // Applies the generic EnumLiteralConverter so path, query and header parameters use the EnumMember wire values
+        private AttributeSyntax LiteralConverterAttribute(TypeSyntax enumType) =>
+            SyntaxFactory.Attribute(SerializationNamespace.LiteralConverterAttribute)
+                .AddArgumentListArguments(SyntaxFactory.AttributeArgument(
+                    SyntaxFactory.TypeOfExpression(SerializationNamespace.EnumLiteralConverter(enumType))));
 
         protected static AttributeSyntax CreateEnumMemberAttribute(string value) =>
             SyntaxFactory.Attribute(_enumMemberName)

@@ -17,6 +17,7 @@ namespace Yardarm.Generation.Schema;
 internal class ExtensibleEnumSchemaGenerator(
     GenerationContext context,
     IRootNamespace rootNamespace,
+    ISerializationNamespace serializationNamespace,
     ILocatedOpenApiElement<IOpenApiSchema> schemaElement,
     ITypeGenerator? parent,
     List<string> wellKnownValues)
@@ -35,24 +36,18 @@ internal class ExtensibleEnumSchemaGenerator(
 
         string className = classNameAndNamespace.Right.Identifier.Text;
 
-        QualifiedNameSyntax literalsNamespace =
-            QualifiedName(QualifiedName(rootNamespace.Name, IdentifierName("Serialization")), IdentifierName("Literals"));
-
         NameSyntax interfaceName = QualifiedName(QualifiedName(rootNamespace.Name, IdentifierName("Models")),
             GenericName(
                 Identifier("IExtensibleEnum"),
                 TypeArgumentList(SingletonSeparatedList<TypeSyntax>(IdentifierName(className)))));
 
-        NameSyntax converterName = QualifiedName(QualifiedName(literalsNamespace, IdentifierName("Converters")),
-            GenericName(
-                Identifier("ExtensibleEnumLiteralConverter"),
-                TypeArgumentList(SingletonSeparatedList<TypeSyntax>(IdentifierName(className)))));
+        NameSyntax converterName = serializationNamespace.ExtensibleEnumLiteralConverter(IdentifierName(className));
 
         yield return RecordDeclaration(
             kind: SyntaxKind.RecordStructDeclaration,
             attributeLists: SingletonList(AttributeList(SingletonSeparatedList(
                 Attribute(
-                    QualifiedName(literalsNamespace, IdentifierName("LiteralConverter")),
+                    serializationNamespace.LiteralConverterAttribute,
                     AttributeArgumentList(SingletonSeparatedList(AttributeArgument(TypeOfExpression(converterName)))))))),
             modifiers: TokenList(Token(SyntaxKind.PublicKeyword), Token(SyntaxKind.ReadOnlyKeyword)),
             keyword: Token(SyntaxKind.RecordKeyword),

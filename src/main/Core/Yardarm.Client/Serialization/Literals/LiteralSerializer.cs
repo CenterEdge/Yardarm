@@ -92,7 +92,8 @@ public static class LiteralSerializer
             return (T)(object)value;
         }
 
-        // Fallback logic to cover enums, which generally aren't explicitly registered
+        // Fallback logic to cover enums without a literal converter. Enums generated from the OpenAPI specification
+        // have a generated converter which maps their wire values, so this only applies to other enums.
         if (typeof(T).IsEnum)
         {
             return (T)Enum.Parse(typeof(T), value)!;

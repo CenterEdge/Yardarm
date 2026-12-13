@@ -66,12 +66,28 @@ namespace Yardarm
                     _parseOptions = null;
                 }
             }
-        } = LanguageVersion.Preview; // Change once we have access to C# 15
+        } = LanguageVersion.CSharp15;
 
-        public CSharpParseOptions ParseOptions => _parseOptions ??=
-            CSharpParseOptions.Default
+        public CSharpParseOptions ParseOptions => _parseOptions ??= CreateParseOptions();
+
+        private CSharpParseOptions CreateParseOptions()
+        {
+            var parseOptions = CSharpParseOptions.Default
                 .WithLanguageVersion(LanguageVersion)
                 .WithPreprocessorSymbols(PreprocessorSymbols);
+
+            if (SupportsRuntimeAsync(CurrentTargetFramework))
+            {
+                // Compile async methods as runtime async methods rather than compiler-generated state machines.
+                // This produces smaller assemblies and reduces allocations. Requires .NET 11 or later.
+                parseOptions = parseOptions.WithFeatures([new("runtime-async", "on")]);
+            }
+
+            return parseOptions;
+        }
+
+        private static bool SupportsRuntimeAsync(NuGetFramework targetFramework) =>
+            targetFramework is { Framework: NuGetFrameworkConstants.NetCoreApp, Version.Major: >= 11 };
 
         public GenerationContext(IServiceProvider serviceProvider) : base(serviceProvider)
         {
@@ -153,6 +169,7 @@ namespace Yardarm
             new(8, 0),
             new(9, 0),
             new(10, 0),
+            new(11, 0),
         ];
 
         private static IEnumerable<string> GetNetPreprocessorSymbols(Version frameworkVersion)

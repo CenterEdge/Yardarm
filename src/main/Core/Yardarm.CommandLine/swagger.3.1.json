@@ -4,6 +4,11 @@
     "title": "Additional operations test",
     "version": "v1"
   },
+  "tags": [
+    {
+      "name": "Files"
+    }
+  ],
   "paths": {
     "/things": {
       "x-oai-additionalOperations": {
@@ -55,6 +60,116 @@
           }
         }
       }
+    },
+    "/files/by-hash/{hash}": {
+      "get": {
+        "operationId": "getFileByHash",
+        "tags": [
+          "Files"
+        ],
+        "parameters": [
+          {
+            "name": "hash",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "contentEncoding": "base64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "contentMediaType": "application/octet-stream"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/files/{id}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "get": {
+        "operationId": "getFile",
+        "tags": [
+          "Files"
+        ],
+        "parameters": [
+          {
+            "name": "checksum",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "contentEncoding": "base64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "contentMediaType": "application/octet-stream"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "putFile",
+        "tags": [
+          "Files"
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "image": {
+                    "contentMediaType": "image/png"
+                  },
+                  "thumbnail": {
+                    "type": "string",
+                    "contentEncoding": "base64"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BinaryThing"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -64,6 +179,34 @@
         "properties": {
           "id": {
             "type": "string"
+          }
+        }
+      },
+      "BinaryThing": {
+        "type": "object",
+        "properties": {
+          "encoded": {
+            "type": "string",
+            "contentEncoding": "base64",
+            "contentMediaType": "image/png"
+          },
+          "encodedUrl": {
+            "type": "string",
+            "contentEncoding": "base64url"
+          },
+          "encodedOverridesFormat": {
+            "type": "string",
+            "format": "binary",
+            "contentEncoding": "base64"
+          },
+          "embeddedJson": {
+            "type": "string",
+            "contentMediaType": "application/json"
+          },
+          "unknownEncodingKeepsFormat": {
+            "type": "string",
+            "format": "uuid",
+            "contentEncoding": "8bit"
           }
         }
       }

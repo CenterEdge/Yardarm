@@ -10,6 +10,7 @@ using Yardarm.Enrichment.Schema;
 using Yardarm.Generation;
 using Yardarm.Generation.MediaType;
 using Yardarm.Generation.Request;
+using Yardarm.Generation.Schema;
 using Yardarm.Helpers;
 using Yardarm.Names;
 using static Microsoft.CodeAnalysis.CSharp.SyntaxFactory;
@@ -195,19 +196,39 @@ namespace Yardarm.Enrichment.Requests
                         IdentifierName("p"),
                         IdentifierName(_propertyNameFormatter.Format(propertyName + "-Details"))))),
                 Argument(SyntaxHelpers.StringLiteral(propertyName))
-            }.Concat(mediaTypes);
+            };
+
+            bool isBase64Encoded = IsBase64EncodedByteArray(propertySchema);
+            if (isBase64Encoded)
+            {
+                arguments = [.. arguments, Argument(SyntaxHelpers.StringLiteral("base64"))];
+            }
 
             return Argument(InvocationExpression(
                 MemberAccessExpression(SyntaxKind.SimpleMemberAccessExpression,
                     _serializationNamespace.MultipartPropertyInfo(classIdentifier),
-                    IdentifierName("Create")),
-                ArgumentList(SeparatedList(arguments))));
+                    IdentifierName(isBase64Encoded ? "CreateWithContentEncoding" : "Create")),
+                ArgumentList(SeparatedList(arguments.Concat(mediaTypes)))));
         }
 
-        private static ArgumentSyntax[] SelectDefaultMediaTypes(IOpenApiSchema schema) =>
+        // A part generated as byte[] from contentEncoding: base64. Other encodings are ignored or, like base64url,
+        // generated as string, and enums are generated as enum types, so those are sent as text. Legacy
+        // format: byte has no contentEncoding and keeps its existing behavior.
+        internal static bool IsBase64EncodedByteArray(IOpenApiSchema schema) =>
+            schema.IsType(JsonSchemaType.String)
+            && string.Equals(schema.ContentEncoding, "base64", StringComparison.OrdinalIgnoreCase)
+            && schema.Enum is null or { Count: 0 }
+            && DefaultSchemaGeneratorFactory.GetExtensibleEnumValues(schema).Count == 0;
+
+        // The defaults follow the OpenAPI Encoding Object, which does not take contentMediaType into account.
+        // A string with contentEncoding defaults to application/octet-stream and is sent with the matching
+        // Content-Transfer-Encoding.
+        internal static ArgumentSyntax[] SelectDefaultMediaTypes(IOpenApiSchema schema) =>
             schema switch
             {
-                _ when schema.IsType(JsonSchemaType.String) && schema.Format is "binary" or "base64" => OctetStreamEncoding,
+                _ when schema.GetBinaryContentKind() is BinaryContentKind.Binary => OctetStreamEncoding,
+                _ when IsBase64EncodedByteArray(schema) => OctetStreamEncoding,
+                _ when schema.IsType(JsonSchemaType.String) && schema.Format is "base64" => OctetStreamEncoding,
                 _ when schema.IsType(JsonSchemaType.Object) => JsonEncoding,
                 _ when schema.IsType(JsonSchemaType.Array) && schema.Items is not null && schema.Items.IsType(JsonSchemaType.Object) => JsonEncoding,
                 _ => PlainTextEncoding

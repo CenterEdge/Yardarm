@@ -1,5 +1,7 @@
 ﻿using System;
 using System.Net.Http;
+using System.Net.Http.Headers;
+using System.Text;
 
 namespace RootNamespace.Serialization;
 
@@ -23,7 +25,26 @@ internal sealed class MultipartPropertyInfo<T, TProperty> : MultipartPropertyInf
         _propertyGetter = propertyGetter;
     }
 
+    /// <summary>
+    /// The JSON Schema <c>contentEncoding</c> of the part, or null if the part is not encoded.
+    /// </summary>
+    public string? ContentEncoding { get; set; }
+
     protected override HttpContent Serialize(ITypeSerializerRegistry typeSerializerRegistry,
-        string mediaType, T value) =>
-        typeSerializerRegistry.Serialize(_propertyGetter(value), mediaType);
+        string mediaType, T value)
+    {
+        TProperty property = _propertyGetter(value);
+
+        // OpenAPI treats contentEncoding on a multipart part as the equivalent Content-Transfer-Encoding,
+        // so the part body stays base64 text rather than raw bytes.
+        if (property is byte[] bytes && string.Equals(ContentEncoding, "base64", StringComparison.OrdinalIgnoreCase))
+        {
+            var content = new ByteArrayContent(Encoding.ASCII.GetBytes(Convert.ToBase64String(bytes)));
+            content.Headers.ContentType = MediaTypeHeaderValue.Parse(mediaType);
+            content.Headers.TryAddWithoutValidation("Content-Transfer-Encoding", "base64");
+            return content;
+        }
+
+        return typeSerializerRegistry.Serialize(property, mediaType);
+    }
 }

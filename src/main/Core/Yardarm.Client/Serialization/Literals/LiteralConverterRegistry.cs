@@ -210,6 +210,7 @@ public sealed class LiteralConverterRegistry
             .Add(new DecimalLiteralConverter())
             .Add(new StringLiteralConverter())
             .Add(new UriLiteralConverter())
+            .Add(new ByteArrayLiteralConverter())
 #if NET6_0_OR_GREATER
             .Add(new DateOnlyLiteralConverter())
             .Add(new TimeOnlyLiteralConverter())

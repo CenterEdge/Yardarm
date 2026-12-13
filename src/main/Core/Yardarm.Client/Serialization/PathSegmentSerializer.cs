@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Diagnostics.CodeAnalysis;
+using System.Linq;
 using System.Runtime.CompilerServices;
 using RootNamespace.Serialization.Literals;
 
@@ -20,6 +21,11 @@ internal static class PathSegmentSerializer
         };
 
     public static string SerializeList<T>(string name, IEnumerable<T> values, PathSegmentStyle style = PathSegmentStyle.Simple, bool explode = false, string? format = null) =>
+        values is IEnumerable<byte[]?> byteArrays
+            ? SerializeListCore(name, byteArrays.Select(p => p is null ? "" : EscapeBase64(p)), style, explode, format: null)
+            : SerializeListCore(name, values, style, explode, format);
+
+    private static string SerializeListCore<T>(string name, IEnumerable<T> values, PathSegmentStyle style, bool explode, string? format) =>
         style switch
         {
             PathSegmentStyle.Simple => LiteralSerializer.JoinList(",", values,  format),
@@ -54,7 +60,7 @@ internal static class PathSegmentSerializer
             return str;
         }
 
-        return LiteralSerializer.Serialize(value, format);
+        return SerializeScalar(value, format);
     }
 
     private static string SerializeLabel<T>(T value, string? format)
@@ -70,7 +76,7 @@ internal static class PathSegmentSerializer
             return "." + str;
         }
 
-        return "." + LiteralSerializer.Serialize(value, format);
+        return "." + SerializeScalar(value, format);
     }
 
     private static string SerializeMatrix<T>(string name, T value, string? format)
@@ -86,6 +92,15 @@ internal static class PathSegmentSerializer
             return $";{name}={str}";
         }
 
-        return $";{name}={LiteralSerializer.Serialize(value, format)}";
+        return $";{name}={SerializeScalar(value, format)}";
     }
+
+    // Standard base64 may contain '/', '+' and '=', so byte[] values are escaped to stay within one path segment.
+    private static string SerializeScalar<T>(T value, string? format) =>
+        value is byte[] bytes
+            ? EscapeBase64(bytes)
+            : LiteralSerializer.Serialize(value, format);
+
+    internal static string EscapeBase64(byte[] value) =>
+        Uri.EscapeDataString(Convert.ToBase64String(value));
 }

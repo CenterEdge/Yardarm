@@ -86,6 +86,46 @@ public class AddHeadersMethodGeneratorTests
     }
 
     [Fact]
+    public void Generate_RawBinaryContentMediaType_FallsBackToSelectorWithoutQuality()
+    {
+        string[] result = GenerateAccept("""
+            "200": { "description": "OK", "content": { "image/png": { "schema": { "contentMediaType": "image/png" } } } }
+            """);
+
+        result.Should().Equal($"{Accept}\"image/png\"));");
+    }
+
+    [Fact]
+    public void Generate_StringContentMediaTypeWithoutSerializer_NoAccept()
+    {
+        string[] result = GenerateAccept("""
+            "200": { "description": "OK", "content": { "image/png": { "schema": { "type": "string", "contentMediaType": "image/png" } } } }
+            """);
+
+        result.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Generate_ContentEncodingBase64WithoutSerializer_NoAccept()
+    {
+        string[] result = GenerateAccept("""
+            "200": { "description": "OK", "content": { "image/png": { "schema": { "type": "string", "contentEncoding": "base64" } } } }
+            """);
+
+        result.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void GenerateGetBody_RawBinaryContentMediaType_ReadsStream()
+    {
+        string result = GenerateGetBody("""
+            "200": { "description": "OK", "content": { "application/octet-stream": { "schema": { "contentMediaType": "application/octet-stream" } } } }
+            """);
+
+        result.Should().Contain("ReadAsStreamAsync(").And.NotContain("DeserializeAsync<");
+    }
+
+    [Fact]
     public void Generate_NoContent_NoAccept()
     {
         string[] result = GenerateAccept("""

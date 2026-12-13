@@ -49,6 +49,8 @@ public class DefaultSchemaGeneratorFactory(GenerationContext context) : ITypeGen
             _ when element.Element.IsType(JsonSchemaType.Number) || element.Element.IsType(JsonSchemaType.Integer) => GetNumberGenerator(element, parent),
             _ when element.Element.IsType(JsonSchemaType.Boolean) => GetBooleanGenerator(element),
             _ when element.Element.IsType(JsonSchemaType.Array) => GetArrayGenerator(element, parent),
+            // Raw binary in OpenAPI 3.1 has no type
+            _ when element.Element.GetBinaryContentKind() == BinaryContentKind.Binary => GetStringGenerator(element, parent),
             _ => new DynamicSchemaGenerator(element, context, parent)
         };
     }

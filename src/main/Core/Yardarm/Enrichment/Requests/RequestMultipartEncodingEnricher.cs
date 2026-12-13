@@ -204,10 +204,15 @@ namespace Yardarm.Enrichment.Requests
                 ArgumentList(SeparatedList(arguments))));
         }
 
-        private static ArgumentSyntax[] SelectDefaultMediaTypes(IOpenApiSchema schema) =>
+        // The defaults follow the OpenAPI Encoding Object, which does not take contentMediaType into account.
+        // A string with contentEncoding defaults to application/octet-stream, but only when it is generated
+        // as byte[] can it be sent that way. Other encodings, such as base64url, are generated as string.
+        internal static ArgumentSyntax[] SelectDefaultMediaTypes(IOpenApiSchema schema) =>
             schema switch
             {
-                _ when schema.IsType(JsonSchemaType.String) && schema.Format is "binary" or "base64" => OctetStreamEncoding,
+                _ when schema.GetBinaryContentKind() is BinaryContentKind.Binary => OctetStreamEncoding,
+                _ when schema.GetBinaryContentKind() is BinaryContentKind.Base64 && schema.ContentEncoding is not null => OctetStreamEncoding,
+                _ when schema.IsType(JsonSchemaType.String) && schema.Format is "base64" => OctetStreamEncoding,
                 _ when schema.IsType(JsonSchemaType.Object) => JsonEncoding,
                 _ when schema.IsType(JsonSchemaType.Array) && schema.Items is not null && schema.Items.IsType(JsonSchemaType.Object) => JsonEncoding,
                 _ => PlainTextEncoding

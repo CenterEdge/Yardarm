@@ -62,17 +62,23 @@ public class StringSchemaGenerator(
     public override QualifiedNameSyntax? GetTypeName() => null;
 
     protected override YardarmTypeInfo CreateTypeInfo() =>
-        Element.Element.Format switch
+        Element.Element.GetBinaryContentKind() switch
         {
-            "date" or "full-date" => Context.Options.LegacyDateTimeHandling ? DateTime : DateOnly,
-            "partial-time" => Context.Options.LegacyDateTimeHandling ? TimeSpan : TimeOnly,
-            "date-span" => TimeSpan,
-            "date-time" => DateTimeOffset,
-            "uuid" => Guid,
-            "uri" => Uri,
-            "byte" => ByteArray,
-            "binary" => Binary,
-            _ => String
+            BinaryContentKind.Base64 => ByteArray,
+            BinaryContentKind.Binary => Binary,
+            // The default JSON byte[] converters use standard base64, not the URL-safe alphabet.
+            // https://github.com/CenterEdge/Yardarm/issues/401
+            BinaryContentKind.Base64Url => String,
+            _ => Element.Element.Format switch
+            {
+                "date" or "full-date" => Context.Options.LegacyDateTimeHandling ? DateTime : DateOnly,
+                "partial-time" => Context.Options.LegacyDateTimeHandling ? TimeSpan : TimeOnly,
+                "date-span" => TimeSpan,
+                "date-time" => DateTimeOffset,
+                "uuid" => Guid,
+                "uri" => Uri,
+                _ => String
+            }
         };
 
     public override SyntaxTree? GenerateSyntaxTree() => null;

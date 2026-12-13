@@ -132,6 +132,35 @@ and compiled alongside the generated code. They are also embedded in the PDB if 
 yardarm generate -i my-spec.yaml -n MySpec -v 1.0.0 -o output/directory/ --include file1.cs file2.cs
 ```
 
+## Binary strings
+
+Schemas that describe binary content are generated as `byte[]` or `System.IO.Stream`. Both the OpenAPI 3.0
+`format` values and the OpenAPI 3.1+ JSON Schema `contentEncoding` and `contentMediaType` keywords are supported.
+The first matching rule applies:
+
+| Schema | Generated type |
+| ------ | -------------- |
+| `type: string`, `contentEncoding: base64` | `byte[]` |
+| `type: string`, `contentEncoding: base64url` | `string` ([#401](https://github.com/CenterEdge/Yardarm/issues/401)) |
+| `type: string`, `format: byte` | `byte[]` |
+| `type: string`, `format: binary` | `Stream` |
+| No `type`, `contentMediaType`, no `contentEncoding` | `Stream` |
+
+- `contentEncoding: base64` or `base64url` takes precedence over `format`. For example, `format: binary` with
+  `contentEncoding: base64` is generated as `byte[]`.
+- Other `contentEncoding` values are ignored, and the `format` mapping applies.
+- A `type: string` schema with `contentMediaType` and no `contentEncoding` is text, so it is generated from its
+  `format` as usual, usually as `string`. OpenAPI 3.1 describes raw binary by leaving out `type`.
+
+`byte[]` values are sent as standard base64 strings in JSON bodies and in path, query and header parameters.
+
+In `multipart/form-data` and `application/x-www-form-urlencoded` bodies, the default content type of a part follows
+the OpenAPI Encoding Object, which ignores `contentMediaType`. A part generated as `Stream`, or as `byte[]` from
+`contentEncoding`, defaults to `application/octet-stream`, and its bytes are sent unencoded. An `encoding` entry on
+the request body overrides the default.
+
+`contentEncoding` and `contentMediaType` are only read from OpenAPI 3.1 and later documents.
+
 ## A note on System.Text.Json support
 
 When using System.Text.Json, it is recommended that you target net6.0 at a minimum. Multi-targeting and including

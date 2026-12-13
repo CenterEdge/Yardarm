@@ -41,6 +41,18 @@ namespace Yardarm.Client.UnitTests.Serialization
         }
 
         [Fact]
+        public async Task Serialize_ByteArrayAsObject_WritesStandardBase64()
+        {
+            // Act
+
+            HttpContent result = new PlainTextSerializer().Serialize<object>(s_bytes, "text/plain");
+
+            // Assert
+
+            (await result.ReadAsStringAsync()).Should().Be("+/+/");
+        }
+
+        [Fact]
         public async Task Deserialize_StandardBase64_ReturnsByteArray()
         {
             // Arrange

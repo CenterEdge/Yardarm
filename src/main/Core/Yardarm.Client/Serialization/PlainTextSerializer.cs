@@ -27,9 +27,14 @@ public class PlainTextSerializer : ITypeSerializer
             };
         }
 
-        // Scalars use the same literal formatting as parameters, so enums are sent as their wire values
-        // and byte[], generated from contentEncoding: base64 or format: byte, is sent as standard base64 text
-        return new StringContent(LiteralSerializer.Serialize(value), Encoding.UTF8, mediaType);
+        // byte[] is generated from contentEncoding: base64 or format: byte, so it is sent as standard base64 text.
+        // Check the runtime type because LiteralSerializer finds converters by T, which may be object.
+        string text = value is byte[] bytes
+            ? Convert.ToBase64String(bytes)
+            // Other scalars use the same literal formatting as parameters, so enums are sent as their wire values
+            : LiteralSerializer.Serialize(value);
+
+        return new StringContent(text, Encoding.UTF8, mediaType);
     }
 
     public ValueTask<T> DeserializeAsync<T>(HttpContent content, ISerializationData? serializationData) =>

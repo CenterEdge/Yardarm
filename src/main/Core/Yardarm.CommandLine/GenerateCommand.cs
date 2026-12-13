@@ -355,7 +355,7 @@ namespace Yardarm.CommandLine
                 ArgumentNullException.ThrowIfNull(filePath);
 
                 _tempFilePath = Path.GetTempFileName();
-                Stream = File.OpenWrite(_tempFilePath);
+                Stream = File.Create(_tempFilePath);
                 FilePath = filePath;
             }
 
@@ -370,7 +370,7 @@ namespace Yardarm.CommandLine
                 await Stream.DisposeAsync();
                 Stream = null;
 
-                await using (var destinationStream = File.OpenWrite(FilePath))
+                await using (var destinationStream = File.Create(FilePath))
                 await using (var sourceStream = File.OpenRead(_tempFilePath))
                 {
                     await sourceStream.CopyToAsync(destinationStream);

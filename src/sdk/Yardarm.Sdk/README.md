@@ -15,8 +15,10 @@ other .NET project, so the generated client fits into an existing solution and b
 
 ## Requirements
 
-The SDK runs its bundled generator on the installed .NET runtime. It supports Windows, Linux and
-macOS on x64 and ARM64.
+- .NET SDK 10.0.400 or later to build the project, whatever frameworks it targets. Older SDKs fail
+  the build with an error.
+- A .NET 10 or later runtime, which runs the bundled generator. Windows, Linux and macOS are
+  supported on x64 and ARM64.
 
 ## Usage
 

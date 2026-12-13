@@ -11,11 +11,11 @@ function Invoke-Yardarm {
 New-Item -ItemType Directory -Force ./bin | Out-Null
 Invoke-WebRequest https://api.adv.centeredge.io/v1/swagger/api/swagger.json -OutFile ./bin/mashtub.json
 
-$httpext = 'src/artifacts/bin/Yardarm.MicrosoftExtensionsHttp/release/Yardarm.MicrosoftExtensionsHttp.dll'
+$httpext = 'src/artifacts/bin/Yardarm.MicrosoftExtensionsHttp/release_net10.0/Yardarm.MicrosoftExtensionsHttp.dll'
 $frameworks = 'netstandard2.0', 'net8.0', 'net10.0', 'net11.0'
 
 foreach ($extension in 'Yardarm.SystemTextJson', 'Yardarm.NewtonsoftJson') {
-    $jsonext = "src/artifacts/bin/$extension/release/$extension.dll"
+    $jsonext = "src/artifacts/bin/$extension/release_net10.0/$extension.dll"
 
     Invoke-Yardarm restore -n TestSTJ -x $jsonext $httpext -p ExternallyDiscriminatedUnions=true -f $frameworks --intermediate-dir ./obj/
 

@@ -1,8 +1,10 @@
 ﻿using System;
+using System.Collections.Frozen;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using System.Runtime.Serialization;
+using RootNamespace.Internal;
 
 namespace RootNamespace.Serialization.Literals.Converters;
 
@@ -20,27 +22,26 @@ internal sealed class EnumLiteralConverter<[DynamicallyAccessedMembers(Dynamical
     : ValueTypeLiteralConverter<T>
     where T : struct, Enum
 {
-    private readonly Dictionary<T, string> _wireValues = [];
-    private readonly Dictionary<string, T> _members = new(StringComparer.Ordinal);
+    private readonly FrozenDictionary<T, string> _wireValues;
+    private readonly FrozenDictionary<string, T> _members;
 
     public EnumLiteralConverter()
     {
+        Dictionary<T, string> wireValues = [];
+        Dictionary<string, T> members = new(StringComparer.Ordinal);
+
         foreach (FieldInfo field in typeof(T).GetFields(BindingFlags.Public | BindingFlags.Static))
         {
             T value = (T)field.GetValue(null)!;
             string wireValue = field.GetCustomAttribute<EnumMemberAttribute>()?.Value ?? field.Name;
 
             // For duplicate values or wire values the first declared member wins
-            if (!_wireValues.ContainsKey(value))
-            {
-                _wireValues.Add(value, wireValue);
-            }
-
-            if (!_members.ContainsKey(wireValue))
-            {
-                _members.Add(wireValue, value);
-            }
+            wireValues.TryAdd(value, wireValue);
+            members.TryAdd(wireValue, value);
         }
+
+        _wireValues = wireValues.ToFrozenDictionary();
+        _members = members.ToFrozenDictionary(StringComparer.Ordinal);
     }
 
     /// <inheritdoc />
@@ -53,7 +54,7 @@ internal sealed class EnumLiteralConverter<[DynamicallyAccessedMembers(Dynamical
 
         // Fall back to parsing the C# member name, which was the only accepted form before wire values
         // were supported, or a numeric value.
-        return (T)Enum.Parse(typeof(T), value);
+        return Enum.Parse<T>(value);
     }
 
     /// <inheritdoc />
@@ -66,7 +67,15 @@ internal sealed class EnumLiteralConverter<[DynamicallyAccessedMembers(Dynamical
     /// <inheritdoc />
     public override bool TryWrite(T value, ReadOnlySpan<char> format, Span<char> destination, out int charsWritten)
     {
-        string wireValue = Write(value, null);
+        if (!_wireValues.TryGetValue(value, out string? wireValue))
+        {
+            // Not a known member, such as an undefined numeric value, so use the default formatting
+#if NET8_0_OR_GREATER
+            return Enum.TryFormat(value, destination, out charsWritten);
+#else
+            wireValue = value.ToString();
+#endif
+        }
 
         if (wireValue.TryCopyTo(destination))
         {

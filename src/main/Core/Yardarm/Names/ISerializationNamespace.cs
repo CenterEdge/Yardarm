@@ -6,6 +6,7 @@ namespace Yardarm.Names
     public interface ISerializationNamespace : IKnownNamespace
     {
         NameSyntax HeaderSerializer { get; }
+        NameSyntax LiteralConverterAttribute { get; }
         NameSyntax ISerializationData { get; }
         NameSyntax ITypeSerializer { get; }
         NameSyntax ITypeSerializerRegistry { get; }
@@ -17,6 +18,8 @@ namespace Yardarm.Names
         NameSyntax TypeSerializerRegistryExtensions { get; }
         NameSyntax UnknownMediaTypeException { get; }
 
+        NameSyntax EnumLiteralConverter(TypeSyntax enumType);
+        NameSyntax ExtensibleEnumLiteralConverter(TypeSyntax enumType);
         NameSyntax MultipartFormDataSerializationData(TypeSyntax type);
         NameSyntax MultipartPropertyInfo(TypeSyntax type);
     }

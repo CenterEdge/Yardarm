@@ -717,6 +717,40 @@ namespace Yardarm.Client.UnitTests.Serialization
         }
 
         [Fact]
+        public void TrySerialize_WireValueEnumUndefinedValue_ReturnsNumber()
+        {
+            // Arrange
+
+            Span<char> buffer = stackalloc char[256];
+
+            // Act
+
+            bool result = LiteralSerializer.TrySerialize((WireValueEnum)99, default, buffer, out var charsWritten);
+
+            // Assert
+
+            result.Should().BeTrue();
+            buffer[..charsWritten].ToString().Should().Be("99");
+        }
+
+        [Fact]
+        public void TrySerialize_WireValueEnumUndefinedValue_FailsWhenBufferTooSmall()
+        {
+            // Arrange
+
+            Span<char> buffer = stackalloc char[1];
+
+            // Act
+
+            bool result = LiteralSerializer.TrySerialize((WireValueEnum)99, default, buffer, out var charsWritten);
+
+            // Assert
+
+            result.Should().BeFalse();
+            charsWritten.Should().Be(0);
+        }
+
+        [Fact]
         public void TrySerialize_WireValueEnum_FailsWhenBufferTooSmall()
         {
             // Arrange

@@ -14,6 +14,10 @@ internal static class EnumExtensions
         public static bool IsDefined<TEnum>(TEnum value)
             where TEnum : struct, Enum =>
             Enum.IsDefined(typeof(TEnum), value);
+
+        public static TEnum Parse<TEnum>(string value)
+            where TEnum : struct, Enum =>
+            (TEnum)Enum.Parse(typeof(TEnum), value);
     }
 
 #endif

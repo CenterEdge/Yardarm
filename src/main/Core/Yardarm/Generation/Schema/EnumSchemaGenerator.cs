@@ -36,7 +36,7 @@ namespace Yardarm.Generation.Schema
 
             yield return SyntaxFactory.EnumDeclaration(enumName)
                 .AddElementAnnotation(Element, Context.ElementRegistry)
-                .AddAttributeLists(SyntaxFactory.AttributeList().AddAttributes(CreateLiteralConverterAttribute(fullName))
+                .AddAttributeLists(SyntaxFactory.AttributeList().AddAttributes(LiteralConverterAttribute(fullName))
                     .WithTrailingTrivia(SyntaxFactory.ElasticCarriageReturnLineFeed))
                 .AddModifiers(SyntaxFactory.Token(SyntaxKind.PublicKeyword))
                 .AddMembers(Schema.Enum!
@@ -66,24 +66,14 @@ namespace Yardarm.Generation.Schema
                     .WithTrailingTrivia(SyntaxFactory.ElasticCarriageReturnLineFeed));
         }
 
-        /// <summary>
-        /// Creates the attribute which applies the generic EnumLiteralConverter, so path, query and header
-        /// parameters use the <c>EnumMember</c> wire values instead of the member names.
-        /// </summary>
-        protected AttributeSyntax CreateLiteralConverterAttribute(NameSyntax enumTypeName)
+        // Applies the generic EnumLiteralConverter so path, query and header parameters use the EnumMember wire values
+        private AttributeSyntax LiteralConverterAttribute(TypeSyntax enumType)
         {
-            NameSyntax literalsNamespace = SyntaxFactory.QualifiedName(
-                SyntaxFactory.QualifiedName(Context.GenerationServices.GetRequiredService<IRootNamespace>().Name,
-                    SyntaxFactory.IdentifierName("Serialization")),
-                SyntaxFactory.IdentifierName("Literals"));
+            ISerializationNamespace serializationNamespace = Context.GenerationServices.GetRequiredService<ISerializationNamespace>();
 
-            NameSyntax converterName = SyntaxFactory.QualifiedName(
-                SyntaxFactory.QualifiedName(literalsNamespace, SyntaxFactory.IdentifierName("Converters")),
-                SyntaxFactory.GenericName(SyntaxFactory.Identifier("EnumLiteralConverter"),
-                    SyntaxFactory.TypeArgumentList(SyntaxFactory.SingletonSeparatedList<TypeSyntax>(enumTypeName))));
-
-            return SyntaxFactory.Attribute(SyntaxFactory.QualifiedName(literalsNamespace, SyntaxFactory.IdentifierName("LiteralConverter")))
-                .AddArgumentListArguments(SyntaxFactory.AttributeArgument(SyntaxFactory.TypeOfExpression(converterName)));
+            return SyntaxFactory.Attribute(serializationNamespace.LiteralConverterAttribute)
+                .AddArgumentListArguments(SyntaxFactory.AttributeArgument(
+                    SyntaxFactory.TypeOfExpression(serializationNamespace.EnumLiteralConverter(enumType))));
         }
 
         protected static AttributeSyntax CreateEnumMemberAttribute(string value) =>

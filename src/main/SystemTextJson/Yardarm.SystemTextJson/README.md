@@ -53,7 +53,7 @@ new properties. To reject them, also set `JsonUnmappedMemberHandling=Disallow`.
 
 ## Target frameworks
 
-Include a `net8.0` or later target when generating with this extension. A SDK built only for
+Include a `net8.0` or later target when generating with this extension. An SDK built only for
 `netstandard2.0` can fail when consumed by a modern .NET application because of binary differences
 between the System.Text.Json builds. Multi-targeting `netstandard2.0` alongside a modern target is fine.
 

@@ -1,7 +1,7 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFrameworks>$(YardarmTargetFramework)</TargetFrameworks>
+    <TargetFrameworks>$(YardarmLibraryTargetFrameworks)</TargetFrameworks>
 
     <Nullable>enable</Nullable>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>

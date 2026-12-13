@@ -5,10 +5,10 @@
 
     <Nullable>enable</Nullable>
 
-    <PublishRepositoryUrl>true</PublishRepositoryUrl>
     <IncludeSymbols>true</IncludeSymbols>
     <SymbolPackageFormat>snupkg</SymbolPackageFormat>
     <Description>Extension for Yardarm to generate SDKs that use System.Text.Json for JSON serialization.</Description>
+    <PackageTags>$(PackageTags);System.Text.Json;JSON;Extension</PackageTags>
   </PropertyGroup>
 
   <ItemGroup>

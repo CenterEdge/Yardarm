@@ -6,10 +6,10 @@
     <Nullable>enable</Nullable>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
 
-    <PublishRepositoryUrl>true</PublishRepositoryUrl>
     <IncludeSymbols>true</IncludeSymbols>
     <SymbolPackageFormat>snupkg</SymbolPackageFormat>
     <Description>Generate C# SDKs directly from OpenAPI 3 specifications using the Roslyn compiler.</Description>
+    <PackageTags>$(PackageTags);Roslyn;Generator;REST;Client</PackageTags>
   </PropertyGroup>
 
   <ItemGroup>

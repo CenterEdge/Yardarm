@@ -18,8 +18,10 @@ managed much like any other C# project.
 
 ## Requirements
 
-Yardarm SDK runs its bundled command-line generator with the installed .NET runtime. It supports
-Windows, Linux, and macOS on x64 and ARM64 when a compatible .NET runtime is available.
+- .NET SDK 10.0.400 or later to build the project, whatever frameworks it targets. Beginning in Yardarm SDK
+  version `0.8.0-beta.9`, older .NET SDKs fail the build with an error.
+- A .NET 10 or later runtime. Yardarm SDK runs its bundled command-line generator with the installed .NET
+  runtime, and supports Windows, Linux, and macOS on x64 and ARM64.
 
 ## Example Project
 
@@ -95,7 +97,8 @@ i.e. `dotnet build /p:Version=5.6.7`.
     <IncludeSymbols>false</IncludeSymbols> <!-- Defaults to true -->
     <GenerateDocumentationFile>false</GenerateDocumentationFile> <!-- Defaults to true -->
     <ProduceReferenceAssembly>true</ProduceReferenceAssembly> <!-- Default varies by target framework, follows C# defaults -->
-    <KeyFile>Key.snk</KeyFile> <!-- Strong naming key -->
+    <SignAssembly>true</SignAssembly> <!-- Strong name the generated assembly -->
+    <AssemblyOriginatorKeyFile>Key.snk</AssemblyOriginatorKeyFile> <!-- Strong naming key, used when SignAssembly is true -->
 
     <!-- All standard settings related to NuGet packaging apply -->
     <PackageId>ClassLibDotNetStandard</PackageId>

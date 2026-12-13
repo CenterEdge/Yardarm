@@ -9,8 +9,7 @@
     <PackageId>Yardarm.Sdk</PackageId>
     <PackageType>MSBuildSdk</PackageType>
     <Description>MSBuild SDK for a project that generates a Yardarm SDK from an OpenAPI specification.</Description>
-    <PackageTags>MSBuild MSBuildSdk Yardarm OpenAPI</PackageTags>
-    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+    <PackageTags>$(PackageTags);MSBuild;MSBuildSdk</PackageTags>
 
     <BuildOutputTargetFolder>tasks</BuildOutputTargetFolder>
     <GeneratePackageOnBuild>true</GeneratePackageOnBuild>

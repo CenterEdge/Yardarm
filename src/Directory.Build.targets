@@ -13,6 +13,24 @@
     <Features>$(Features);runtime-async=on</Features>
   </PropertyGroup>
 
+  <!-- Include the project's README.md in its NuGet package -->
+  <PropertyGroup Condition=" '$(IsPackable)' != 'false' And '$(IsClientProject)' != 'true' And Exists('$(MSBuildProjectDirectory)/README.md') ">
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+  </PropertyGroup>
+
+  <ItemGroup Condition=" '$(PackageReadmeFile)' == 'README.md' ">
+    <None Include="$(MSBuildProjectDirectory)/README.md" Pack="true" PackagePath="\" Visible="false" />
+  </ItemGroup>
+
+  <!-- Package icon, 128x128. The SVG source and a 512x512 render are kept beside it in /assets. -->
+  <PropertyGroup Condition=" '$(IsPackable)' != 'false' And '$(IsClientProject)' != 'true' ">
+    <PackageIcon>icon.png</PackageIcon>
+  </PropertyGroup>
+
+  <ItemGroup Condition=" '$(PackageIcon)' == 'icon.png' ">
+    <None Include="$(MSBuildThisFileDirectory)../assets/icon.png" Pack="true" PackagePath="\" Visible="false" />
+  </ItemGroup>
+
   <PropertyGroup Condition="$(MSBuildProjectFile.Contains('UnitTests'))">
     <OutputType>Exe</OutputType>
     <UseMicrosoftTestingPlatformRunner>true</UseMicrosoftTestingPlatformRunner>

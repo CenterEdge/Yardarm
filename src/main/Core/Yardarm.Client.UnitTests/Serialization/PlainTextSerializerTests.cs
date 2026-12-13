@@ -1,3 +1,4 @@
+using System.IO;
 using System.Net.Http;
 using System.Text;
 using System.Threading.Tasks;
@@ -66,6 +67,42 @@ namespace Yardarm.Client.UnitTests.Serialization
             // Assert
 
             result.Should().Be("test");
+        }
+
+        [Fact]
+        public async Task Serialize_Stream_WritesStreamBytes()
+        {
+            // Arrange
+
+            var stream = new MemoryStream(s_bytes);
+
+            // Act
+
+            HttpContent result = new PlainTextSerializer().Serialize<Stream>(stream, "text/plain");
+
+            // Assert
+
+            result.Should().BeOfType<StreamContent>();
+            result.Headers.ContentType!.MediaType.Should().Be("text/plain");
+            (await result.ReadAsByteArrayAsync()).Should().Equal(s_bytes);
+        }
+
+        [Fact]
+        public async Task Deserialize_Stream_ReturnsContentBytes()
+        {
+            // Arrange
+
+            var content = new ByteArrayContent(s_bytes);
+
+            // Act
+
+            Stream result = await new PlainTextSerializer().DeserializeAsync<Stream>(content);
+
+            // Assert
+
+            var buffer = new MemoryStream();
+            await result.CopyToAsync(buffer);
+            buffer.ToArray().Should().Equal(s_bytes);
         }
     }
 }

@@ -1,6 +1,8 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Net.Http;
+using System.Net.Http.Headers;
 using System.Net.Mime;
 using System.Text;
 using System.Threading;
@@ -13,8 +15,19 @@ public class PlainTextSerializer : ITypeSerializer
 {
     public static string[] SupportedMediaTypes => [MediaTypeNames.Text.Plain];
 
-    public HttpContent Serialize<T>(T value, string mediaType, ISerializationData? serializationData = null) =>
-        new StringContent(Serialize(value), Encoding.UTF8, mediaType);
+    public HttpContent Serialize<T>(T value, string mediaType, ISerializationData? serializationData = null)
+    {
+        if (value is Stream stream)
+        {
+            // Stream is generated from binary schemas, so its bytes are sent as-is
+            return new StreamContent(stream)
+            {
+                Headers = { ContentType = new MediaTypeHeaderValue(mediaType) }
+            };
+        }
+
+        return new StringContent(Serialize(value), Encoding.UTF8, mediaType);
+    }
 
     // byte[] is generated from contentEncoding: base64 or format: byte, so it is sent as standard base64 text
     private static string Serialize<T>(T value) =>
@@ -32,6 +45,16 @@ public class PlainTextSerializer : ITypeSerializer
         // ReSharper disable once MethodOverloadWithOptionalParameter
         CancellationToken cancellationToken = default)
     {
+        if (typeof(T) == typeof(Stream))
+        {
+#if NET5_0_OR_GREATER
+            return (T)(object)await content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
+#else
+            cancellationToken.ThrowIfCancellationRequested();
+            return (T)(object)await content.ReadAsStreamAsync().ConfigureAwait(false);
+#endif
+        }
+
 #if NET5_0_OR_GREATER
         string value = await content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
 #else

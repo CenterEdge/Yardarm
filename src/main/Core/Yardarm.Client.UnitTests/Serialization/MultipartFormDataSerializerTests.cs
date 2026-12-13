@@ -1,3 +1,4 @@
+using System.IO;
 using System.Linq;
 using System.Net.Http;
 using System.Threading.Tasks;
@@ -76,9 +77,34 @@ namespace Yardarm.Client.UnitTests.Serialization
             part.Headers.Contains("Content-Transfer-Encoding").Should().BeFalse();
         }
 
+        [Fact]
+        public async Task Serialize_StreamWithTextPlainContentType_SendsStreamBytes()
+        {
+            // Arrange
+
+            var data = new MultipartFormDataSerializationData<Body>(
+                MultipartPropertyInfo<Body>.Create(
+                    p => p.File, _ => null, "file", "text/plain"));
+
+            var serializer = new MultipartFormDataSerializer(TypeSerializerRegistry.CreateDefaultRegistry());
+
+            // Act
+
+            HttpContent result = serializer.Serialize(new Body { File = new MemoryStream([0x61, 0x62]) },
+                "multipart/form-data", data);
+
+            // Assert
+
+            HttpContent part = ((MultipartFormDataContent)result).Single();
+            (await part.ReadAsByteArrayAsync()).Should().Equal(0x61, 0x62);
+            part.Headers.ContentType!.MediaType.Should().Be("text/plain");
+        }
+
         private sealed class Body
         {
             public byte[] Data { get; set; }
+
+            public Stream File { get; set; }
 
             public string Text { get; set; }
         }

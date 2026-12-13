@@ -198,14 +198,7 @@ internal ref struct PathSegmentInterpolatedStringHandler
                 AppendLiteral(separator);
             }
 
-            T value = values[i];
-            int charsWritten;
-            while (!LiteralSerializer.TrySerialize(value, trimmedFormat, _chars.Slice(_pos), out charsWritten))
-            {
-                Grow();
-            }
-
-            _pos += charsWritten;
+            AppendItem(values[i], trimmedFormat);
         }
     }
 
@@ -242,13 +235,7 @@ internal ref struct PathSegmentInterpolatedStringHandler
 
             while (true)
             {
-                int charsWritten;
-                while (!LiteralSerializer.TrySerialize(enumerator.Current, trimmedFormat, _chars.Slice(_pos), out charsWritten))
-                {
-                    Grow();
-                }
-
-                _pos += charsWritten;
+                AppendItem(enumerator.Current, trimmedFormat);
 
                 if (!enumerator.MoveNext())
                 {
@@ -321,6 +308,24 @@ internal ref struct PathSegmentInterpolatedStringHandler
         AppendStyle(alignment, format);
 
         AppendBase64(value);
+    }
+
+    private void AppendItem<T>(T value, scoped ReadOnlySpan<char> format)
+    {
+        // Constant for each T after JIT, so other item types pay nothing for this check
+        if (typeof(T) == typeof(byte[]))
+        {
+            AppendBase64((byte[]?)(object?)value);
+            return;
+        }
+
+        int charsWritten;
+        while (!LiteralSerializer.TrySerialize(value, format, _chars.Slice(_pos), out charsWritten))
+        {
+            Grow();
+        }
+
+        _pos += charsWritten;
     }
 
     private void AppendBase64(byte[]? value)

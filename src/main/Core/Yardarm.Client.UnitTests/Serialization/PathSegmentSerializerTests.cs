@@ -894,6 +894,58 @@ namespace Yardarm.Client.UnitTests.Serialization
             result.Should().Be("/files/;id=%2Fw%3D%3D");
         }
 
+        [Theory]
+        [InlineData(nameof(PathSegmentStyle.Simple), false, "%2Fw%3D%3D,AQ%3D%3D")]
+        [InlineData(nameof(PathSegmentStyle.Label), false, ".%2Fw%3D%3D.AQ%3D%3D")]
+        [InlineData(nameof(PathSegmentStyle.Matrix), false, ";id=%2Fw%3D%3D,AQ%3D%3D")]
+        [InlineData(nameof(PathSegmentStyle.Matrix), true, ";id=%2Fw%3D%3D;id=AQ%3D%3D")]
+        public void SerializeList_ByteArrays_ReturnsEscapedBase64(string style, bool explode, string expected)
+        {
+            // Arrange
+
+            List<byte[]> values = [s_bytes, [0x01]];
+
+            // Act
+
+            string result = PathSegmentSerializer.SerializeList("id", values, Enum.Parse<PathSegmentStyle>(style), explode, "byte");
+
+            // Assert
+
+            result.Should().Be(expected);
+        }
+
+        [Fact]
+        public void Build_ByteArrayList_ReturnsEscapedBase64()
+        {
+            // Arrange
+
+            List<byte[]> values = [s_bytes, [0x01]];
+
+            // Act
+
+            var result = PathSegmentSerializer.Build($"/files/{values}/{values,1}/{values,-4:id}");
+
+            // Assert
+
+            result.Should().Be("/files/%2Fw%3D%3D,AQ%3D%3D/.%2Fw%3D%3D.AQ%3D%3D/;id=%2Fw%3D%3D;id=AQ%3D%3D");
+        }
+
+        [Fact]
+        public void Build_ByteArrayEnumerable_ReturnsEscapedBase64()
+        {
+            // Arrange
+
+            IEnumerable<byte[]> values = [s_bytes, [0x01]];
+
+            // Act
+
+            var result = PathSegmentSerializer.Build($"/files/{values:byte}");
+
+            // Assert
+
+            result.Should().Be("/files/%2Fw%3D%3D,AQ%3D%3D");
+        }
+
         [Fact]
         public void Build_NullByteArray_ReturnsEmpty()
         {

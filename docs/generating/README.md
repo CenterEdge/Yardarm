@@ -152,8 +152,8 @@ The first matching rule applies:
 - A `type: string` schema with `contentMediaType` and no `contentEncoding` is text, so it is generated from its
   `format` as usual, usually as `string`. OpenAPI 3.1 describes raw binary by leaving out `type`.
 
-`byte[]` values are sent as standard base64 strings in JSON bodies and in path, query and header parameters. In a
-path, the base64 is percent-encoded so that `/`, `+` and `=` stay within one segment.
+`byte[]` values are sent as standard base64 strings in JSON and `text/plain` bodies and in path, query and header
+parameters. In a path, the base64 is percent-encoded so that `/`, `+` and `=` stay within one segment.
 
 In `multipart/form-data` and `application/x-www-form-urlencoded` bodies, the default content type of a part follows
 the OpenAPI Encoding Object, which ignores `contentMediaType`:
@@ -163,6 +163,7 @@ the OpenAPI Encoding Object, which ignores `contentMediaType`:
   sent as base64 text with a `Content-Transfer-Encoding: base64` header, which OpenAPI treats as equivalent to
   `contentEncoding`.
 - An enum with `contentEncoding` is sent as text.
+- A legacy `format: byte` part defaults to `text/plain` and is sent as base64 text.
 
 An `encoding` entry on the request body overrides the default content type.
 

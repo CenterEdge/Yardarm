@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Diagnostics.CodeAnalysis;
+using System.Linq;
 using System.Runtime.CompilerServices;
 using RootNamespace.Serialization.Literals;
 
@@ -20,6 +21,11 @@ internal static class PathSegmentSerializer
         };
 
     public static string SerializeList<T>(string name, IEnumerable<T> values, PathSegmentStyle style = PathSegmentStyle.Simple, bool explode = false, string? format = null) =>
+        values is IEnumerable<byte[]?> byteArrays
+            ? SerializeListCore(name, byteArrays.Select(p => p is null ? "" : EscapeBase64(p)), style, explode, format: null)
+            : SerializeListCore(name, values, style, explode, format);
+
+    private static string SerializeListCore<T>(string name, IEnumerable<T> values, PathSegmentStyle style, bool explode, string? format) =>
         style switch
         {
             PathSegmentStyle.Simple => LiteralSerializer.JoinList(",", values,  format),

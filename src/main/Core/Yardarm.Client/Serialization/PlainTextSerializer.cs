@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using System.Net.Http;
 using System.Net.Mime;
 using System.Text;
@@ -15,7 +16,14 @@ public class PlainTextSerializer : ITypeSerializer
     public HttpContent Serialize<T>(T value, string mediaType, ISerializationData? serializationData = null) =>
         new StringContent(Serialize(value), Encoding.UTF8, mediaType);
 
-    private static string Serialize<T>(T value) => value?.ToString() ?? "";
+    // byte[] is generated from contentEncoding: base64 or format: byte, so it is sent as standard base64 text
+    private static string Serialize<T>(T value) =>
+        value switch
+        {
+            null => "",
+            byte[] bytes => Convert.ToBase64String(bytes),
+            _ => value.ToString() ?? ""
+        };
 
     public ValueTask<T> DeserializeAsync<T>(HttpContent content, ISerializationData? serializationData) =>
         DeserializeAsync<T>(content, serializationData, default);
@@ -48,6 +56,11 @@ public class PlainTextSerializer : ITypeSerializer
         if (typeof(T) == typeof(string) || typeof(T) == typeof(object))
         {
             return (T)(object)value;
+        }
+
+        if (typeof(T) == typeof(byte[]))
+        {
+            return (T)(object)Convert.FromBase64String(value);
         }
 
         ThrowHelper.ThrowInvalidOperationException($"Type '{typeof(T).FullName}' is not supported for deserialization by {nameof(PlainTextSerializer)}.");

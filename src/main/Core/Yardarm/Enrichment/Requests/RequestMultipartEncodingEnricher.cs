@@ -10,6 +10,7 @@ using Yardarm.Enrichment.Schema;
 using Yardarm.Generation;
 using Yardarm.Generation.MediaType;
 using Yardarm.Generation.Request;
+using Yardarm.Generation.Schema;
 using Yardarm.Helpers;
 using Yardarm.Names;
 using static Microsoft.CodeAnalysis.CSharp.SyntaxFactory;
@@ -210,13 +211,14 @@ namespace Yardarm.Enrichment.Requests
                 ArgumentList(SeparatedList(arguments.Concat(mediaTypes)))));
         }
 
-        // A part generated as byte[] from contentEncoding: base64. Other encodings, such as base64url, and enums
-        // are generated as string or enum types and sent as text.
+        // A part generated as byte[] from contentEncoding: base64. Other encodings are ignored or, like base64url,
+        // generated as string, and enums are generated as enum types, so those are sent as text. Legacy
+        // format: byte has no contentEncoding and keeps its existing behavior.
         internal static bool IsBase64EncodedByteArray(IOpenApiSchema schema) =>
-            schema.GetBinaryContentKind() is BinaryContentKind.Base64
-            && schema.ContentEncoding is not null
+            schema.IsType(JsonSchemaType.String)
+            && string.Equals(schema.ContentEncoding, "base64", StringComparison.OrdinalIgnoreCase)
             && schema.Enum is null or { Count: 0 }
-            && schema.Extensions?.ContainsKey("x-extensible-enum") != true;
+            && DefaultSchemaGeneratorFactory.GetExtensibleEnumValues(schema).Count == 0;
 
         // The defaults follow the OpenAPI Encoding Object, which does not take contentMediaType into account.
         // A string with contentEncoding defaults to application/octet-stream and is sent with the matching

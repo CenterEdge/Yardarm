@@ -77,10 +77,26 @@ public class DefaultSchemaGeneratorFactory(GenerationContext context) : ITypeGen
             return EnumFactory(context.GenerationServices, [element, context, parent]);
         }
 
-        if (element.Element.Extensions?.TryGetValue("x-extensible-enum", out IOpenApiExtension? extension) == true
+        List<string> values = GetExtensibleEnumValues(element.Element);
+        if (values.Count > 0)
+        {
+            return ExtensibleEnumFactory.Invoke(context.GenerationServices, [element, parent, values]);
+        }
+
+        return new StringSchemaGenerator(element, context, parent);
+    }
+
+    /// <summary>
+    /// Gets the string values of the <c>x-extensible-enum</c> extension. A string schema is generated as an
+    /// extensible enum only if there is at least one value.
+    /// </summary>
+    internal static List<string> GetExtensibleEnumValues(IOpenApiSchema schema)
+    {
+        List<string> values = [];
+
+        if (schema.Extensions?.TryGetValue("x-extensible-enum", out IOpenApiExtension? extension) == true
             && extension is JsonNodeExtension { Node: JsonArray { Count: > 0 } array })
         {
-            List<string> values = [];
             foreach (JsonValue value in array.OfType<JsonValue>())
             {
                 if (value.TryGetValue<string>(out var stringValue) && stringValue is not null)
@@ -88,14 +104,9 @@ public class DefaultSchemaGeneratorFactory(GenerationContext context) : ITypeGen
                     values.Add(stringValue);
                 }
             }
-
-            if (values.Count > 0)
-            {
-                return ExtensibleEnumFactory.Invoke(context.GenerationServices, [element, parent, values]);
-            }
         }
 
-        return new StringSchemaGenerator(element, context, parent);
+        return values;
     }
 
     protected virtual ITypeGenerator GetDictionaryGenerator(ILocatedOpenApiElement<IOpenApiSchema> element, ITypeGenerator? parent) =>

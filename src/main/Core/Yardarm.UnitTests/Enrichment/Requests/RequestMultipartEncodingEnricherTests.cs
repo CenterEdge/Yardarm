@@ -21,6 +21,8 @@ public class RequestMultipartEncodingEnricherTests
     [InlineData("""{ "type": "string", "contentEncoding": "base64url" }""", "text/plain")]
     [InlineData("""{ "type": "string", "contentEncoding": "base64", "enum": ["YQ==", "Yg=="] }""", "text/plain")]
     [InlineData("""{ "type": "string", "contentEncoding": "base64", "x-extensible-enum": ["YQ=="] }""", "text/plain")]
+    [InlineData("""{ "type": "string", "format": "byte", "contentEncoding": "quoted-printable" }""", "text/plain")]
+    [InlineData("""{ "type": "string", "contentEncoding": "base64", "x-extensible-enum": [] }""", "application/octet-stream")]
     [InlineData("""{ "type": "object" }""", "application/json")]
     public void SelectDefaultMediaTypes_Schema_ReturnsDefault(string schemaJson, string expected)
     {
@@ -47,6 +49,10 @@ public class RequestMultipartEncodingEnricherTests
     [InlineData("""{ "type": "string", "contentEncoding": "base64", "enum": ["YQ=="] }""", false)]
     [InlineData("""{ "type": "string", "contentEncoding": "base64", "x-extensible-enum": ["YQ=="] }""", false)]
     [InlineData("""{ "contentMediaType": "image/png" }""", false)]
+    [InlineData("""{ "type": "string", "format": "byte", "contentEncoding": "quoted-printable" }""", false)]
+    [InlineData("""{ "type": "string", "format": "byte", "contentEncoding": "8bit" }""", false)]
+    // An empty x-extensible-enum does not generate an enum
+    [InlineData("""{ "type": "string", "contentEncoding": "base64", "x-extensible-enum": [] }""", true)]
     public void IsBase64EncodedByteArray_Schema_ReturnsExpected(string schemaJson, bool expected)
     {
         // Arrange

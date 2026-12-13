@@ -5,10 +5,10 @@ set -e
 mkdir -p ./bin
 curl -sSL https://api.adv.centeredge.io/v1/swagger/api/swagger.json -o ./bin/mashtub.json
 
-httpext=src/artifacts/bin/Yardarm.MicrosoftExtensionsHttp/release/Yardarm.MicrosoftExtensionsHttp.dll
+httpext=src/artifacts/bin/Yardarm.MicrosoftExtensionsHttp/release_net10.0/Yardarm.MicrosoftExtensionsHttp.dll
 
 for extension in "Yardarm.SystemTextJson" "Yardarm.NewtonsoftJson"; do
-    jsonext=src/artifacts/bin/$extension/release/$extension.dll
+    jsonext=src/artifacts/bin/$extension/release_net10.0/$extension.dll
 
     dotnet run --no-build --no-launch-profile -c Release --project src/main/Core/Yardarm.CommandLine -- \
     restore -n TestSTJ -x $jsonext $httpext -p ExternallyDiscriminatedUnions=true -f netstandard2.0 net8.0 net9.0 net10.0 --intermediate-dir ./obj/

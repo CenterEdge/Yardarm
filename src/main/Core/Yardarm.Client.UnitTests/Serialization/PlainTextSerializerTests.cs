@@ -3,7 +3,10 @@ using System.Net.Http;
 using System.Text;
 using System.Threading.Tasks;
 using FluentAssertions;
+using RootNamespace.Models;
 using RootNamespace.Serialization;
+using RootNamespace.Serialization.Literals;
+using RootNamespace.Serialization.Literals.Converters;
 using Xunit;
 
 namespace Yardarm.Client.UnitTests.Serialization
@@ -104,5 +107,134 @@ namespace Yardarm.Client.UnitTests.Serialization
             await result.CopyToAsync(buffer);
             buffer.ToArray().Should().Equal(s_bytes);
         }
+
+        [Fact]
+        public async Task Serialize_Enum_WritesWireValue()
+        {
+            // Act
+
+            HttpContent result = new PlainTextSerializer().Serialize(WireValueEnum.InProgress, "text/plain");
+
+            // Assert
+
+            (await result.ReadAsStringAsync()).Should().Be("in-progress");
+        }
+
+        [Fact]
+        public async Task Serialize_NullableEnum_WritesWireValue()
+        {
+            // Act
+
+            HttpContent result = new PlainTextSerializer().Serialize<WireValueEnum?>(WireValueEnum.InProgress, "text/plain");
+
+            // Assert
+
+            (await result.ReadAsStringAsync()).Should().Be("in-progress");
+        }
+
+        [Fact]
+        public async Task Serialize_ExtensibleEnum_WritesValue()
+        {
+            // Act
+
+            HttpContent result = new PlainTextSerializer().Serialize(ExtensibleEnum.Create("in-progress"), "text/plain");
+
+            // Assert
+
+            (await result.ReadAsStringAsync()).Should().Be("in-progress");
+        }
+
+        [Fact]
+        public async Task Serialize_Null_WritesEmptyString()
+        {
+            // Act
+
+            HttpContent result = new PlainTextSerializer().Serialize<string>(null, "text/plain");
+
+            // Assert
+
+            (await result.ReadAsStringAsync()).Should().BeEmpty();
+        }
+
+        [Fact]
+        public async Task Deserialize_WireValue_ReturnsEnum()
+        {
+            // Arrange
+
+            var content = new StringContent("in-progress", Encoding.UTF8, "text/plain");
+
+            // Act
+
+            WireValueEnum result = await new PlainTextSerializer().DeserializeAsync<WireValueEnum>(content);
+
+            // Assert
+
+            result.Should().Be(WireValueEnum.InProgress);
+        }
+
+        [Fact]
+        public async Task Deserialize_WireValue_ReturnsNullableEnum()
+        {
+            // Arrange
+
+            var content = new StringContent("in-progress", Encoding.UTF8, "text/plain");
+
+            // Act
+
+            WireValueEnum? result = await new PlainTextSerializer().DeserializeAsync<WireValueEnum?>(content);
+
+            // Assert
+
+            result.Should().Be(WireValueEnum.InProgress);
+        }
+
+        [Fact]
+        public async Task Deserialize_Value_ReturnsExtensibleEnum()
+        {
+            // Arrange
+
+            var content = new StringContent("in-progress", Encoding.UTF8, "text/plain");
+
+            // Act
+
+            ExtensibleEnum result = await new PlainTextSerializer().DeserializeAsync<ExtensibleEnum>(content);
+
+            // Assert
+
+            result.Value.Should().Be("in-progress");
+        }
+
+        [Fact]
+        public async Task Deserialize_UnsupportedType_Throws()
+        {
+            // Arrange
+
+            var content = new StringContent("test", Encoding.UTF8, "text/plain");
+
+            // Act
+
+            var act = async () => await new PlainTextSerializer().DeserializeAsync<Body>(content);
+
+            // Assert
+
+            await act.Should().ThrowAsync<System.InvalidOperationException>();
+        }
+
+        [LiteralConverter(typeof(EnumLiteralConverter<WireValueEnum>))]
+        public enum WireValueEnum
+        {
+            [System.Runtime.Serialization.EnumMember(Value = "in-progress")]
+            InProgress,
+            [System.Runtime.Serialization.EnumMember(Value = "done")]
+            Done
+        }
+
+        [LiteralConverter(typeof(ExtensibleEnumLiteralConverter<ExtensibleEnum>))]
+        internal readonly record struct ExtensibleEnum(string Value) : IExtensibleEnum<ExtensibleEnum>
+        {
+            public static ExtensibleEnum Create(string value) => new(value);
+        }
+
+        private sealed class Body;
     }
 }

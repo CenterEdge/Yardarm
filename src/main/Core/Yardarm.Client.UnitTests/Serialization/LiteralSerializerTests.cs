@@ -1714,7 +1714,68 @@ namespace Yardarm.Client.UnitTests.Serialization
             result.Should().Be("fmt|enc|a");
         }
 
+        [Fact]
+        public void Serialize_ReferenceTypeCustomConverter_ReceivesSchemaFormat()
+        {
+            // Act
+
+            string result = LiteralSerializer.Serialize(new SchemaEchoReference("a"), new LiteralSchemaFormat("fmt", "enc"));
+
+            // Assert
+
+            result.Should().Be("fmt|enc|a");
+        }
+
+        [Fact]
+        public void Deserialize_ReferenceTypeCustomConverter_ReceivesSchemaFormat()
+        {
+            // Act
+
+            SchemaEchoReference? result = LiteralSerializer.Deserialize<SchemaEchoReference?>("a",
+                new LiteralSchemaFormat("fmt", "enc"));
+
+            // Assert
+
+            result.Should().Be(new SchemaEchoReference("fmt|enc|a"));
+        }
+
 #if NET6_0_OR_GREATER
+
+        [Fact]
+        public void TrySerialize_ReferenceTypeCustomConverter_ReceivesSchemaFormat()
+        {
+            // Arrange
+
+            Span<char> destination = stackalloc char[32];
+
+            // Act
+
+            bool result = LiteralSerializer.TrySerialize(new SchemaEchoReference("a"),
+                new LiteralSchemaFormat("fmt", "enc"), destination, out int charsWritten);
+
+            // Assert
+
+            result.Should().BeTrue();
+            destination[..charsWritten].ToString().Should().Be("fmt|enc|a");
+        }
+
+        [Fact]
+        public void TrySerialize_ReferenceTypeCustomConverterDestinationTooSmall_ReturnsFalse()
+        {
+            // Arrange
+
+            Span<char> destination = stackalloc char[4];
+
+            // Act
+
+            bool result = LiteralSerializer.TrySerialize(new SchemaEchoReference("a"),
+                new LiteralSchemaFormat("fmt", "enc"), destination, out int charsWritten);
+
+            // Assert
+
+            result.Should().BeFalse();
+            charsWritten.Should().Be(0);
+        }
 
         [Fact]
         public void TrySerialize_CustomConverter_ReceivesSchemaFormat()

@@ -15,7 +15,7 @@ internal sealed class DateTimeLiteralConverter : ValueTypeLiteralConverter<DateT
     public override string Write(DateTime value, string? format) =>
         format switch
         {
-            "date" or "full-date" => value.ToString("yyyy-MM-dd"),
+            "date" or "full-date" => value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
             _ => value.ToString("O")
         };
 
@@ -24,7 +24,7 @@ internal sealed class DateTimeLiteralConverter : ValueTypeLiteralConverter<DateT
     public override bool TryWrite(DateTime value, ReadOnlySpan<char> format, Span<char> destination, out int charsWritten) =>
         format switch
         {
-            "date" or "full-date" => value.TryFormat(destination, out charsWritten, format: "yyyy-MM-dd"),
+            "date" or "full-date" => value.TryFormat(destination, out charsWritten, "yyyy-MM-dd", CultureInfo.InvariantCulture),
             _ => value.TryFormat(destination, out charsWritten, format: "O")
         };
 

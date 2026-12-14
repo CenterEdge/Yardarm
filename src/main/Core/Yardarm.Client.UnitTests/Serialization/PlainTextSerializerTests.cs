@@ -157,6 +157,49 @@ namespace Yardarm.Client.UnitTests.Serialization
         }
 
         [Fact]
+        public async Task Serialize_DateTimeWithDateFormat_WritesDateOnly()
+        {
+            // Act
+
+            HttpContent result = new PlainTextSerializer().Serialize(new System.DateTime(2024, 3, 5, 13, 30, 0),
+                "text/plain", new PlainTextSerializationData { Format = "date" });
+
+            // Assert
+
+            (await result.ReadAsStringAsync()).Should().Be("2024-03-05");
+        }
+
+        [Fact]
+        public async Task Serialize_DateTimeWithoutFormat_WritesRoundTrip()
+        {
+            // Act
+
+            HttpContent result = new PlainTextSerializer().Serialize(new System.DateTime(2024, 3, 5, 13, 30, 0),
+                "text/plain");
+
+            // Assert
+
+            (await result.ReadAsStringAsync()).Should().Be("2024-03-05T13:30:00.0000000");
+        }
+
+        [Fact]
+        public async Task Deserialize_DateWithDateFormat_ReturnsDateTime()
+        {
+            // Arrange
+
+            var content = new StringContent("2024-03-05", Encoding.UTF8, "text/plain");
+
+            // Act
+
+            System.DateTime result = await new PlainTextSerializer().DeserializeAsync<System.DateTime>(content,
+                new PlainTextSerializationData { Format = "date" });
+
+            // Assert
+
+            result.Should().Be(new System.DateTime(2024, 3, 5));
+        }
+
+        [Fact]
         public async Task Serialize_Null_WritesEmptyString()
         {
             // Act

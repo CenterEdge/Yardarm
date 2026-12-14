@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -87,25 +87,39 @@ namespace Yardarm.Generation.Response
                 // with the item type known at compile time. Serializers which only support single values fall back to
                 // regular deserialization. This allows for compatible media types that aren't selected, such as JSON Lines,
                 // since the serializer is chosen by the Content-Type of the response.
+                ResponseBodyInfo? bodyInfo = ResponseBodyResolver.Resolve(response);
+
                 SimpleNameSyntax deserializeMethod =
-                    ResponseBodyResolver.Resolve(response)?.ItemType is { } itemType
+                    bodyInfo?.ItemType is { } itemType
                         ? GenericName(Identifier("DeserializeSequenceAsync"),
                             TypeArgumentList(SeparatedList([returnType, itemType])))
                         : GenericName(Identifier("DeserializeAsync"),
                             TypeArgumentList(SingletonSeparatedList(returnType)));
 
+                List<ArgumentSyntax> arguments =
+                [
+                    Argument(IdentifierName("TypeSerializerRegistry")),
+                    Argument(MemberAccessExpression(
+                        SyntaxKind.SimpleMemberAccessExpression,
+                        IdentifierName("Message"),
+                        IdentifierName("Content")))
+                ];
+
+                // Pass the schema format of a text/plain body, such as date, to the PlainTextSerializer
+                if (bodyInfo is not null
+                    && PlainTextSerializationDataGenerator.Generate(SerializerSelector, SerializationNamespace,
+                        bodyInfo.MediaType) is { } serializationData)
+                {
+                    arguments.Add(Argument(NameColon("serializationData"), default, serializationData));
+                }
+
+                arguments.Add(Argument(NameColon("cancellationToken"), default, IdentifierName("cancellationToken")));
+
                 yield return BuildReturnStatement(InvocationExpression(
                     MemberAccessExpression(SyntaxKind.SimpleMemberAccessExpression,
                         SerializationNamespace.TypeSerializerRegistryExtensions,
                         deserializeMethod),
-                    ArgumentList(SeparatedList(new[]
-                    {
-                        Argument(IdentifierName("TypeSerializerRegistry")), Argument(MemberAccessExpression(
-                            SyntaxKind.SimpleMemberAccessExpression,
-                            IdentifierName("Message"),
-                            IdentifierName("Content"))),
-                        Argument(NameColon("cancellationToken"), default, IdentifierName("cancellationToken"))
-                    }))));
+                    ArgumentList(SeparatedList(arguments))));
             }
             else
             {

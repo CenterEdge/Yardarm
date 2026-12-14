@@ -12,6 +12,7 @@ public static class RequestEnricherServiceCollectionExtensions
                 .AddOpenApiSyntaxNodeEnricher<RequestInterfaceMethodDocumentationEnricher>()
                 .AddOpenApiSyntaxNodeEnricher<RequestMultipartEncodingEnricher>()
                 .AddOpenApiSyntaxNodeEnricher<RequestParameterDocumentationEnricher>()
+                .AddOpenApiSyntaxNodeEnricher<RequestPlainTextSerializationDataEnricher>()
                 .AddOpenApiSyntaxNodeEnricher<RequiredBodyRequestEnricher>()
                 .AddOpenApiSyntaxNodeEnricher<RequiredParameterEnricher>();
     }

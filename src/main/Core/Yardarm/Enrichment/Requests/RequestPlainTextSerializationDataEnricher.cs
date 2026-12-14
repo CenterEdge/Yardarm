@@ -1,4 +1,3 @@
-using System;
 using System.Linq;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
@@ -17,21 +16,11 @@ namespace Yardarm.Enrichment.Requests;
 /// Sets the <c>SerializationData</c> of a <c>text/plain</c> request class to pass the schema format, such as
 /// <c>date</c>, to the <c>PlainTextSerializer</c>.
 /// </summary>
-public class RequestPlainTextSerializationDataEnricher : IOpenApiSyntaxNodeEnricher<ClassDeclarationSyntax, IOpenApiMediaType>
+public class RequestPlainTextSerializationDataEnricher(
+    ISerializerSelector serializerSelector,
+    ISerializationNamespace serializationNamespace)
+    : IOpenApiSyntaxNodeEnricher<ClassDeclarationSyntax, IOpenApiMediaType>
 {
-    private readonly ISerializerSelector _serializerSelector;
-    private readonly ISerializationNamespace _serializationNamespace;
-
-    public RequestPlainTextSerializationDataEnricher(ISerializerSelector serializerSelector,
-        ISerializationNamespace serializationNamespace)
-    {
-        ArgumentNullException.ThrowIfNull(serializerSelector);
-        ArgumentNullException.ThrowIfNull(serializationNamespace);
-
-        _serializerSelector = serializerSelector;
-        _serializationNamespace = serializationNamespace;
-    }
-
     public ClassDeclarationSyntax Enrich(ClassDeclarationSyntax target,
         OpenApiEnrichmentContext<IOpenApiMediaType> context)
     {
@@ -41,7 +30,7 @@ public class RequestPlainTextSerializationDataEnricher : IOpenApiSyntaxNodeEnric
         }
 
         ExpressionSyntax? serializationData = PlainTextSerializationDataGenerator.Generate(
-            _serializerSelector, _serializationNamespace, context.LocatedElement);
+            serializerSelector, serializationNamespace, context.LocatedElement);
         if (serializationData is null)
         {
             return target;

@@ -162,7 +162,7 @@ namespace Yardarm.Client.UnitTests.Serialization
             // Act
 
             HttpContent result = new PlainTextSerializer().Serialize(new System.DateTime(2024, 3, 5, 13, 30, 0),
-                "text/plain", new PlainTextSerializationData("date"));
+                "text/plain", new PlainTextSerializationData { Format = "date" });
 
             // Assert
 
@@ -192,7 +192,7 @@ namespace Yardarm.Client.UnitTests.Serialization
             // Act
 
             System.DateTime result = await new PlainTextSerializer().DeserializeAsync<System.DateTime>(content,
-                new PlainTextSerializationData("date"));
+                new PlainTextSerializationData { Format = "date" });
 
             // Assert
 

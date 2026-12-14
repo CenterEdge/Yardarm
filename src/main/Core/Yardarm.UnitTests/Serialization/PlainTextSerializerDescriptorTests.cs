@@ -5,6 +5,7 @@ using System.Linq;
 using FluentAssertions;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.OpenApi;
 using Microsoft.OpenApi.Reader;
@@ -116,9 +117,12 @@ public class PlainTextSerializerDescriptorTests
 
         // Assert
 
-        result.Should().NotBeNull();
-        result!.NormalizeWhitespace().ToString().Should()
-            .EndWith($".Serialization.PlainTextSerializationData(\"{format}\")");
+        var creation = result.Should().BeOfType<ObjectCreationExpressionSyntax>().Subject;
+        creation.Type.ToString().Should().EndWith(".Serialization.PlainTextSerializationData");
+        creation.ArgumentList.Should().BeNull();
+        creation.Initializer.Should().NotBeNull();
+        creation.Initializer!.Expressions.Should().ContainSingle()
+            .Which.NormalizeWhitespace().ToString().Should().Be($"Format = \"{format}\"");
     }
 
     [Theory]

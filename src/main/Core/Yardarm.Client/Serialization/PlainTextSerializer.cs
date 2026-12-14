@@ -67,7 +67,7 @@ public class PlainTextSerializer : ITypeSerializer
     }
 
     private static string? GetFormat(ISerializationData? serializationData) =>
-        (serializationData as PlainTextSerializationData)?.Format;
+        (serializationData as ISchemaSerializationData)?.Format;
 
     public HttpContent SerializeSequence<TSequence, TElement>(TSequence value, string mediaType,
         ISerializationData? serializationData = null)

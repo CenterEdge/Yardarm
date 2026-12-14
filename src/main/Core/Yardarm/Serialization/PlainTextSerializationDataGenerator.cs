@@ -1,3 +1,4 @@
+using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.OpenApi;
 using Yardarm.Helpers;
@@ -37,9 +38,13 @@ internal static class PlainTextSerializationDataGenerator
             return null;
         }
 
-        return ObjectCreationExpression(
-            serializationNamespace.PlainTextSerializationData,
-            ArgumentList(SingletonSeparatedList(Argument(SyntaxHelpers.StringLiteral(schema.Format)))),
-            null);
+        // new PlainTextSerializationData { Format = "..." }
+        return ObjectCreationExpression(serializationNamespace.PlainTextSerializationData)
+            .WithInitializer(InitializerExpression(
+                SyntaxKind.ObjectInitializerExpression,
+                SingletonSeparatedList<ExpressionSyntax>(AssignmentExpression(
+                    SyntaxKind.SimpleAssignmentExpression,
+                    IdentifierName("Format"),
+                    SyntaxHelpers.StringLiteral(schema.Format)))));
     }
 }

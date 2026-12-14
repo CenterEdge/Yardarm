@@ -174,7 +174,8 @@ An `encoding` entry on the request body overrides the default content type.
 A `text/plain` request or response body is typed when its schema is a primitive: a string, number, integer or
 boolean, an enum, base64 text, or raw binary. Requests use an `{Operation}PlainTextRequest` class with a typed `Body`
 property, and responses have a typed `GetBodyAsync` method. Values are written and read as literals, the same as
-parameters, and enums use their wire values.
+parameters: enums use their wire values, and the schema `format` is applied, so a `format: date` value is sent as
+`yyyy-MM-dd` even when it is generated as `DateTime`.
 
 The media type alone never implies base64. A body is only base64 when its schema declares it with
 `contentEncoding: base64` or `format: byte`, which generates `byte[]` sent as base64 text. Raw binary, such as
@@ -184,8 +185,7 @@ unencoded bytes. A `type: string` with neither is plain text.
 `text/plain` has a lower priority than JSON and multipart, so a typed response body prefers those media types when
 they are also offered, and requests ask for `text/plain` with `q=0.5` in `Accept`. A `text/plain` body with no
 schema, or with an object, array or composed (`allOf`, `anyOf` or `oneOf`) schema, is not typed, so it uses an
-`{Operation}HttpContentRequest` class or has no typed response body. A string with `format: date` or `full-date` is
-also not typed yet, because the body serializer does not receive the schema format.
+`{Operation}HttpContentRequest` class or has no typed response body.
 
 ## A note on System.Text.Json support
 

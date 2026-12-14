@@ -9,6 +9,8 @@ namespace Yardarm.Names
         NameSyntax HeaderSerializer { get; }
         NameSyntax PlainTextSerializer =>
             QualifiedName(Name, IdentifierName("PlainTextSerializer"));
+        NameSyntax PlainTextSerializationData =>
+            QualifiedName(Name, IdentifierName("PlainTextSerializationData"));
         NameSyntax LiteralConverterAttribute { get; }
         NameSyntax ISerializationData { get; }
         NameSyntax ITypeSerializer { get; }

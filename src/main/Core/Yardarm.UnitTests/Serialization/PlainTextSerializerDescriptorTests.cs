@@ -3,11 +3,13 @@
 using System.Collections.Immutable;
 using System.Linq;
 using FluentAssertions;
+using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.OpenApi;
 using Microsoft.OpenApi.Reader;
 using Xunit;
+using Yardarm.Names;
 using Yardarm.Serialization;
 using Yardarm.Spec;
 
@@ -20,6 +22,8 @@ public class PlainTextSerializerDescriptorTests
     [InlineData("""{ "type": "string", "contentEncoding": "base64" }""")]
     [InlineData("""{ "type": "string", "format": "binary" }""")]
     [InlineData("""{ "type": "string", "format": "date-time" }""")]
+    [InlineData("""{ "type": "string", "format": "date" }""")]
+    [InlineData("""{ "type": ["string", "null"], "format": "date" }""")]
     [InlineData("""{ "type": "string", "enum": ["a", "b"] }""")]
     [InlineData("""{ "type": "integer" }""")]
     [InlineData("""{ "type": "number" }""")]
@@ -45,9 +49,6 @@ public class PlainTextSerializerDescriptorTests
     [InlineData("""{ "type": "string", "allOf": [{ "maxLength": 10 }] }""")]
     [InlineData("""{ "type": "string", "anyOf": [{ "maxLength": 10 }] }""")]
     [InlineData("""{ "oneOf": [{ "type": "string", "allOf": [{ "maxLength": 10 }] }, { "type": "null" }] }""")]
-    [InlineData("""{ "type": "string", "format": "date" }""")]
-    [InlineData("""{ "type": "string", "format": "full-date" }""")]
-    [InlineData("""{ "type": ["string", "null"], "format": "date" }""")]
     public void Select_TextPlainUnsupportedSchema_ReturnsNull(string schemaJson)
     {
         // Act
@@ -95,11 +96,60 @@ public class PlainTextSerializerDescriptorTests
         result.Should().BeNull();
     }
 
-    private static ISerializerSelector CreateSelector() =>
+    [Theory]
+    [InlineData("""{ "type": "string", "format": "date" }""", "date")]
+    [InlineData("""{ "type": ["string", "null"], "format": "date" }""", "date")]
+    [InlineData("""{ "oneOf": [{ "type": "string", "format": "full-date" }, { "type": "null" }] }""", "full-date")]
+    [InlineData("""{ "type": "integer", "format": "int64" }""", "int64")]
+    public void GenerateSerializationData_TextPlainWithFormat_CreatesData(string schemaJson, string format)
+    {
+        // Arrange
+
+        var services = CreateServices();
+
+        // Act
+
+        var result = PlainTextSerializationDataGenerator.Generate(
+            services.GetRequiredService<ISerializerSelector>(),
+            services.GetRequiredService<ISerializationNamespace>(),
+            MediaType("text/plain", schemaJson));
+
+        // Assert
+
+        result.Should().NotBeNull();
+        result!.NormalizeWhitespace().ToString().Should()
+            .EndWith($".Serialization.PlainTextSerializationData(\"{format}\")");
+    }
+
+    [Theory]
+    [InlineData("text/plain", """{ "type": "string" }""")]
+    [InlineData("text/plain", """{ "type": "object", "properties": { "a": { "type": "string", "format": "date" } } }""")]
+    [InlineData("application/json", """{ "type": "string", "format": "date" }""")]
+    public void GenerateSerializationData_NotPlainTextOrNoFormat_ReturnsNull(string mediaType, string schemaJson)
+    {
+        // Arrange
+
+        var services = CreateServices();
+
+        // Act
+
+        var result = PlainTextSerializationDataGenerator.Generate(
+            services.GetRequiredService<ISerializerSelector>(),
+            services.GetRequiredService<ISerializationNamespace>(),
+            MediaType(mediaType, schemaJson));
+
+        // Assert
+
+        result.Should().BeNull();
+    }
+
+    private static ServiceProvider CreateServices() =>
         new ServiceCollection()
             .AddYardarm(new YardarmGenerationSettings(), new OpenApiDocument())
-            .BuildServiceProvider()
-            .GetRequiredService<ISerializerSelector>();
+            .BuildServiceProvider();
+
+    private static ISerializerSelector CreateSelector() =>
+        CreateServices().GetRequiredService<ISerializerSelector>();
 
     private static ILocatedOpenApiElement<IOpenApiMediaType> MediaType(string mediaType, string? schemaJson)
     {

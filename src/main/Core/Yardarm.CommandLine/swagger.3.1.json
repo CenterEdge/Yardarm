@@ -122,6 +122,37 @@
         }
       }
     },
+    "/files/retention": {
+      "put": {
+        "operationId": "setFileRetention",
+        "tags": [
+          "Files"
+        ],
+        "requestBody": {
+          "content": {
+            "text/plain": {
+              "schema": {
+                "type": "string",
+                "format": "date"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string",
+                  "format": "date"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/files/{id}": {
       "parameters": [
         {

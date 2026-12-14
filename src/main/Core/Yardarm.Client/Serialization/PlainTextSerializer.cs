@@ -32,7 +32,8 @@ public class PlainTextSerializer : ITypeSerializer
         string text = value is byte[] bytes
             ? Convert.ToBase64String(bytes)
             // Other scalars use the same literal formatting as parameters, so enums are sent as their wire values
-            : LiteralSerializer.Serialize(value);
+            // and the schema format, such as date, is applied
+            : LiteralSerializer.Serialize(value, GetFormat(serializationData));
 
         return new StringContent(text, Encoding.UTF8, mediaType);
     }
@@ -62,8 +63,11 @@ public class PlainTextSerializer : ITypeSerializer
 #endif
 
         // Scalars use the same literal parsing as parameters, so enums are read by their wire values
-        return LiteralSerializer.Deserialize<T>(value);
+        return LiteralSerializer.Deserialize<T>(value, GetFormat(serializationData));
     }
+
+    private static string? GetFormat(ISerializationData? serializationData) =>
+        (serializationData as PlainTextSerializationData)?.Format;
 
     public HttpContent SerializeSequence<TSequence, TElement>(TSequence value, string mediaType,
         ISerializationData? serializationData = null)

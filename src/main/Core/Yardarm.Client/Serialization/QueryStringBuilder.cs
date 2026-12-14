@@ -25,7 +25,12 @@ internal ref struct QueryStringBuilder(string uri)
     /// <remarks>
     /// Null values are ignored.
     /// </remarks>
-    public void AppendPrimitive<T>(string name, T value, bool allowReserved, string? format = null)
+    public void AppendPrimitive<T>(string name, T value, bool allowReserved, string? format = null) =>
+        AppendPrimitive(name, value, allowReserved, new LiteralSchemaFormat(format));
+
+    /// <inheritdoc cref="AppendPrimitive{T}(string, T, bool, string?)"/>
+    /// <param name="format">OpenAPI schema format and content encoding.</param>
+    public void AppendPrimitive<T>(string name, T value, bool allowReserved, in LiteralSchemaFormat format)
     {
         if (value is null)
         {
@@ -48,7 +53,12 @@ internal ref struct QueryStringBuilder(string uri)
     /// <remarks>
     /// Null values are ignored. Also, <paramref name="delimiter"/> is not url-encoded, special characters should be encoded in advance.
     /// </remarks>
-    public void AppendList<T>(string name, IEnumerable<T>? list, bool explode, string delimiter, bool allowReserved, string? format = null)
+    public void AppendList<T>(string name, IEnumerable<T>? list, bool explode, string delimiter, bool allowReserved, string? format = null) =>
+        AppendList(name, list, explode, delimiter, allowReserved, new LiteralSchemaFormat(format));
+
+    /// <inheritdoc cref="AppendList{T}(string, IEnumerable{T}?, bool, string, bool, string?)"/>
+    /// <param name="format">OpenAPI schema format and content encoding.</param>
+    public void AppendList<T>(string name, IEnumerable<T>? list, bool explode, string delimiter, bool allowReserved, in LiteralSchemaFormat format)
     {
         if (list is null)
         {
@@ -104,7 +114,12 @@ internal ref struct QueryStringBuilder(string uri)
     /// Null values are ignored. Also, <paramref name="delimiter"/> is not url-encoded, special characters should be encoded in advance.
     /// When exploded, property keys are always URL encoded since they become query parameter names.
     /// </remarks>
-    public void AppendObject<T>(string name, IEnumerable<KeyValuePair<string, T>>? properties, bool explode, string delimiter, bool allowReserved, string? format = null)
+    public void AppendObject<T>(string name, IEnumerable<KeyValuePair<string, T>>? properties, bool explode, string delimiter, bool allowReserved, string? format = null) =>
+        AppendObject(name, properties, explode, delimiter, allowReserved, new LiteralSchemaFormat(format));
+
+    /// <inheritdoc cref="AppendObject{T}(string, IEnumerable{KeyValuePair{string, T}}?, bool, string, bool, string?)"/>
+    /// <param name="format">OpenAPI schema format and content encoding.</param>
+    public void AppendObject<T>(string name, IEnumerable<KeyValuePair<string, T>>? properties, bool explode, string delimiter, bool allowReserved, in LiteralSchemaFormat format)
     {
         if (properties is null)
         {
@@ -159,7 +174,12 @@ internal ref struct QueryStringBuilder(string uri)
     /// boxed booleans and date/time values are serialized with their typed literal converter so they match
     /// declared properties of the same type.
     /// </remarks>
-    public static string? SerializeProperty<T>(T value, string? format = null)
+    public static string? SerializeProperty<T>(T value, string? format = null) =>
+        SerializeProperty(value, new LiteralSchemaFormat(format));
+
+    /// <inheritdoc cref="SerializeProperty{T}(T, string?)"/>
+    /// <param name="format">OpenAPI schema format and content encoding.</param>
+    public static string? SerializeProperty<T>(T value, in LiteralSchemaFormat format)
     {
         if (value is null)
         {
@@ -170,15 +190,15 @@ internal ref struct QueryStringBuilder(string uri)
         // never boxed. When T is object the value is already boxed and the cast is a no-op.
         if (typeof(T) == typeof(object))
         {
-            return SerializeBoxed((object)value, format);
+            return SerializeBoxed((object)value, in format);
         }
 
-        return LiteralSerializer.Serialize(value, format);
+        return LiteralSerializer.Serialize(value, in format);
     }
 
     // The literal converter is selected by the static type, so a boxed value must be unboxed to its runtime
     // type to use its typed converter.
-    private static string SerializeBoxed(object value, string? format) =>
+    private static string SerializeBoxed(object value, in LiteralSchemaFormat format) =>
         value switch
         {
             bool b => LiteralSerializer.Serialize(b, format),
@@ -203,7 +223,15 @@ internal ref struct QueryStringBuilder(string uri)
     public static IEnumerable<KeyValuePair<string, string?>> SerializeProperties<T>(
         IEnumerable<KeyValuePair<string, string?>> properties,
         IEnumerable<KeyValuePair<string, T>>? additionalProperties,
-        string? format = null)
+        string? format = null) =>
+        SerializeProperties(properties, additionalProperties, new LiteralSchemaFormat(format));
+
+    /// <inheritdoc cref="SerializeProperties{T}(IEnumerable{KeyValuePair{string, string?}}, IEnumerable{KeyValuePair{string, T}}?, string?)"/>
+    /// <param name="format">OpenAPI schema format and content encoding for the additional property values.</param>
+    public static IEnumerable<KeyValuePair<string, string?>> SerializeProperties<T>(
+        IEnumerable<KeyValuePair<string, string?>> properties,
+        IEnumerable<KeyValuePair<string, T>>? additionalProperties,
+        LiteralSchemaFormat format) // Iterators can't have in parameters
     {
         foreach (KeyValuePair<string, string?> property in properties)
         {
@@ -236,7 +264,7 @@ internal ref struct QueryStringBuilder(string uri)
         _stringBuilder.Append(value);
     }
 
-    private static string EscapeValue<T>(T value, bool allowReserved, string? format) =>
+    private static string EscapeValue<T>(T value, bool allowReserved, in LiteralSchemaFormat format) =>
         Escape(LiteralSerializer.Serialize(value, format), allowReserved);
 
     /// <summary>

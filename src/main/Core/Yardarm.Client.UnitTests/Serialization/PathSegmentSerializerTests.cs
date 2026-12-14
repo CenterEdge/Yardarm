@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using FluentAssertions;
 using RootNamespace.Serialization;
+using RootNamespace.Serialization.Literals;
 using Xunit;
 
 namespace Yardarm.Client.UnitTests.Serialization
@@ -960,6 +961,39 @@ namespace Yardarm.Client.UnitTests.Serialization
             // Assert
 
             result.Should().Be("/files/");
+        }
+
+        #endregion
+
+        #region LiteralSchemaFormat
+
+        [Theory]
+        [InlineData((int)PathSegmentStyle.Simple, "fmt|enc|a")]
+        [InlineData((int)PathSegmentStyle.Label, ".fmt|enc|a")]
+        [InlineData((int)PathSegmentStyle.Matrix, ";id=fmt|enc|a")]
+        public void Serialize_SchemaFormat_ReachesConverter(int style, string expected)
+        {
+            // Act
+
+            string result = PathSegmentSerializer.Serialize("id", new SchemaEcho("a"), (PathSegmentStyle)style,
+                new LiteralSchemaFormat("fmt", "enc"));
+
+            // Assert
+
+            result.Should().Be(expected);
+        }
+
+        [Fact]
+        public void SerializeList_SchemaFormat_ReachesConverter()
+        {
+            // Act
+
+            string result = PathSegmentSerializer.SerializeList("id", [new SchemaEcho("a"), new SchemaEcho("b")],
+                PathSegmentStyle.Simple, false, new LiteralSchemaFormat("fmt", "enc"));
+
+            // Assert
+
+            result.Should().Be("fmt|enc|a,fmt|enc|b");
         }
 
         #endregion

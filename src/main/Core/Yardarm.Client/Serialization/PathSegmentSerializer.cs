@@ -12,6 +12,9 @@ namespace RootNamespace.Serialization;
 internal static class PathSegmentSerializer
 {
     public static string Serialize<T>(string name, T value, PathSegmentStyle style = PathSegmentStyle.Simple, string? format = null) =>
+        Serialize(name, value, style, new LiteralSchemaFormat(format));
+
+    public static string Serialize<T>(string name, T value, PathSegmentStyle style, in LiteralSchemaFormat format) =>
         style switch
         {
             PathSegmentStyle.Simple => SerializeSimple(value, format),
@@ -21,11 +24,14 @@ internal static class PathSegmentSerializer
         };
 
     public static string SerializeList<T>(string name, IEnumerable<T> values, PathSegmentStyle style = PathSegmentStyle.Simple, bool explode = false, string? format = null) =>
-        values is IEnumerable<byte[]?> byteArrays
-            ? SerializeListCore(name, byteArrays.Select(p => p is null ? "" : EscapeBase64(p)), style, explode, format: null)
-            : SerializeListCore(name, values, style, explode, format);
+        SerializeList(name, values, style, explode, new LiteralSchemaFormat(format));
 
-    private static string SerializeListCore<T>(string name, IEnumerable<T> values, PathSegmentStyle style, bool explode, string? format) =>
+    public static string SerializeList<T>(string name, IEnumerable<T> values, PathSegmentStyle style, bool explode, in LiteralSchemaFormat format) =>
+        values is IEnumerable<byte[]?> byteArrays
+            ? SerializeListCore(name, byteArrays.Select(p => p is null ? "" : EscapeBase64(p)), style, explode, format: default)
+            : SerializeListCore(name, values, style, explode, in format);
+
+    private static string SerializeListCore<T>(string name, IEnumerable<T> values, PathSegmentStyle style, bool explode, in LiteralSchemaFormat format) =>
         style switch
         {
             PathSegmentStyle.Simple => LiteralSerializer.JoinList(",", values,  format),
@@ -47,7 +53,7 @@ internal static class PathSegmentSerializer
 
 #endif
 
-    private static string SerializeSimple<T>(T value, string? format = null)
+    private static string SerializeSimple<T>(T value, in LiteralSchemaFormat format)
     {
         if (value is null)
         {
@@ -63,7 +69,7 @@ internal static class PathSegmentSerializer
         return SerializeScalar(value, format);
     }
 
-    private static string SerializeLabel<T>(T value, string? format)
+    private static string SerializeLabel<T>(T value, in LiteralSchemaFormat format)
     {
         if (value is null)
         {
@@ -79,7 +85,7 @@ internal static class PathSegmentSerializer
         return "." + SerializeScalar(value, format);
     }
 
-    private static string SerializeMatrix<T>(string name, T value, string? format)
+    private static string SerializeMatrix<T>(string name, T value, in LiteralSchemaFormat format)
     {
         if (value is null)
         {
@@ -96,7 +102,7 @@ internal static class PathSegmentSerializer
     }
 
     // Standard base64 may contain '/', '+' and '=', so byte[] values are escaped to stay within one path segment.
-    private static string SerializeScalar<T>(T value, string? format) =>
+    private static string SerializeScalar<T>(T value, in LiteralSchemaFormat format) =>
         value is byte[] bytes
             ? EscapeBase64(bytes)
             : LiteralSerializer.Serialize(value, format);

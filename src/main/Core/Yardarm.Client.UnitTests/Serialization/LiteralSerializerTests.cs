@@ -1602,6 +1602,178 @@ namespace Yardarm.Client.UnitTests.Serialization
 
         #endregion
 
+        #region LiteralSchemaFormat
+
+        [Fact]
+        public void Serialize_CustomConverter_ReceivesSchemaFormat()
+        {
+            // Act
+
+            string result = LiteralSerializer.Serialize(new SchemaEcho("a"), new LiteralSchemaFormat("fmt", "enc"));
+
+            // Assert
+
+            result.Should().Be("fmt|enc|a");
+        }
+
+        [Fact]
+        public void Serialize_CustomConverterFormatString_UsesFormatOverloadByDefault()
+        {
+            // Act
+
+            string result = LiteralSerializer.Serialize(new SchemaEcho("a"), "fmt");
+
+            // Assert
+
+            // The string overload forwards to the LiteralSchemaFormat overload, so the converter sees no encoding
+            result.Should().Be("fmt||a");
+        }
+
+        [Fact]
+        public void Serialize_ConverterWithoutSchemaFormatOverride_ReceivesFormatString()
+        {
+            // Act
+
+            string result = LiteralSerializer.Serialize(new IntWrapper(105), new LiteralSchemaFormat(null, "enc"));
+
+            // Assert
+
+            result.Should().Be("106");
+        }
+
+        [Fact]
+        public void Deserialize_ConverterWithoutSchemaFormatOverride_ReceivesFormatString()
+        {
+            // Act
+
+            IntWrapper? result = LiteralSerializer.Deserialize<IntWrapper?>("106", new LiteralSchemaFormat(null, "enc"));
+
+            // Assert
+
+            result.Should().Be(new IntWrapper(105));
+        }
+
+        [Fact]
+        public void Deserialize_CustomConverter_ReceivesSchemaFormat()
+        {
+            // Act
+
+            SchemaEcho result = LiteralSerializer.Deserialize<SchemaEcho>("a", new LiteralSchemaFormat("fmt", "enc"));
+
+            // Assert
+
+            result.Text.Should().Be("fmt|enc|a");
+        }
+
+        [Fact]
+        public void Deserialize_NullableCustomConverter_ReceivesSchemaFormat()
+        {
+            // Act
+
+            SchemaEcho? result = LiteralSerializer.Deserialize<SchemaEcho?>("a", new LiteralSchemaFormat("fmt", "enc"));
+
+            // Assert
+
+            result.Should().Be(new SchemaEcho("fmt|enc|a"));
+        }
+
+        [Fact]
+        public void JoinList_CustomConverter_ReceivesSchemaFormat()
+        {
+            // Act
+
+            string result = LiteralSerializer.JoinList(",", [new SchemaEcho("a"), new SchemaEcho("b")],
+                new LiteralSchemaFormat("fmt", "enc"));
+
+            // Assert
+
+            result.Should().Be("fmt|enc|a,fmt|enc|b");
+        }
+
+        [Fact]
+        public void DeserializeList_CustomConverter_ReceivesSchemaFormat()
+        {
+            // Act
+
+            var result = LiteralSerializer.DeserializeList<SchemaEcho>(["a", "b"], new LiteralSchemaFormat("fmt", "enc"));
+
+            // Assert
+
+            result.Should().Equal(new SchemaEcho("fmt|enc|a"), new SchemaEcho("fmt|enc|b"));
+        }
+
+        [Fact]
+        public void SerializePrimitive_HeaderCustomConverter_ReceivesSchemaFormat()
+        {
+            // Act
+
+            string result = RootNamespace.Serialization.HeaderSerializer.SerializePrimitive(new SchemaEcho("a"), new LiteralSchemaFormat("fmt", "enc"));
+
+            // Assert
+
+            result.Should().Be("fmt|enc|a");
+        }
+
+#if NET6_0_OR_GREATER
+
+        [Fact]
+        public void TrySerialize_CustomConverter_ReceivesSchemaFormat()
+        {
+            // Arrange
+
+            Span<char> destination = stackalloc char[32];
+
+            // Act
+
+            bool result = LiteralSerializer.TrySerialize(new SchemaEcho("a"), new LiteralSchemaFormat("fmt", "enc"),
+                destination, out int charsWritten);
+
+            // Assert
+
+            result.Should().BeTrue();
+            destination[..charsWritten].ToString().Should().Be("fmt|enc|a");
+        }
+
+        [Fact]
+        public void TrySerialize_NullableCustomConverter_ReceivesSchemaFormat()
+        {
+            // Arrange
+
+            Span<char> destination = stackalloc char[32];
+
+            // Act
+
+            bool result = LiteralSerializer.TrySerialize<SchemaEcho?>(new SchemaEcho("a"),
+                new LiteralSchemaFormat("fmt", "enc"), destination, out int charsWritten);
+
+            // Assert
+
+            result.Should().BeTrue();
+            destination[..charsWritten].ToString().Should().Be("fmt|enc|a");
+        }
+
+        [Fact]
+        public void TrySerialize_CustomConverterFormatSpan_UsesSpanOverload()
+        {
+            // Arrange
+
+            Span<char> destination = stackalloc char[32];
+
+            // Act
+
+            bool result = LiteralSerializer.TrySerialize(new SchemaEcho("a"), "fmt".AsSpan(), destination,
+                out int charsWritten);
+
+            // Assert
+
+            result.Should().BeTrue();
+            destination[..charsWritten].ToString().Should().Be("string:fmt|a");
+        }
+
+#endif
+
+        #endregion
+
         private sealed class CultureScope : IDisposable
         {
             private readonly CultureInfo _originalCulture = CultureInfo.CurrentCulture;

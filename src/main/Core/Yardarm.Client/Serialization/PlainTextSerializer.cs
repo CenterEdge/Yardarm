@@ -27,13 +27,13 @@ public class PlainTextSerializer : ITypeSerializer
             };
         }
 
-        // byte[] is generated from contentEncoding: base64 or format: byte, so it is sent as standard base64 text.
-        // Check the runtime type because LiteralSerializer finds converters by T, which may be object.
+        // Scalars use the same literal formatting as parameters, so enums are sent as their wire values, the schema
+        // format, such as date, is applied, and byte[] is sent as base64.
+        // Check the runtime type of byte[] because LiteralSerializer finds converters by T, which may be object.
+        LiteralSchemaFormat schemaFormat = GetSchemaFormat(serializationData);
         string text = value is byte[] bytes
-            ? Convert.ToBase64String(bytes)
-            // Other scalars use the same literal formatting as parameters, so enums are sent as their wire values
-            // and the schema format, such as date, is applied
-            : LiteralSerializer.Serialize(value, GetFormat(serializationData));
+            ? LiteralSerializer.Serialize(bytes, schemaFormat)
+            : LiteralSerializer.Serialize(value, schemaFormat);
 
         return new StringContent(text, Encoding.UTF8, mediaType);
     }
@@ -63,11 +63,13 @@ public class PlainTextSerializer : ITypeSerializer
 #endif
 
         // Scalars use the same literal parsing as parameters, so enums are read by their wire values
-        return LiteralSerializer.Deserialize<T>(value, GetFormat(serializationData));
+        return LiteralSerializer.Deserialize<T>(value, GetSchemaFormat(serializationData));
     }
 
-    private static string? GetFormat(ISerializationData? serializationData) =>
-        (serializationData as ISchemaSerializationData)?.Format;
+    private static LiteralSchemaFormat GetSchemaFormat(ISerializationData? serializationData) =>
+        serializationData is ISchemaSerializationData schemaSerializationData
+            ? schemaSerializationData.SchemaFormat
+            : default;
 
     public HttpContent SerializeSequence<TSequence, TElement>(TSequence value, string mediaType,
         ISerializationData? serializationData = null)

@@ -13,6 +13,48 @@ namespace Yardarm.Client.UnitTests.Serialization
 {
     public class PlainTextSerializerTests
     {
+        [Fact]
+        public async Task Serialize_SchemaFormat_ReachesConverter()
+        {
+            // Act
+
+            HttpContent result = new PlainTextSerializer().Serialize(new SchemaEcho("a"), "text/plain",
+                new PlainTextSerializationData { Format = "fmt", ContentEncoding = "enc" });
+
+            // Assert
+
+            (await result.ReadAsStringAsync()).Should().Be("fmt|enc|a");
+        }
+
+        [Fact]
+        public async Task Deserialize_SchemaFormat_ReachesConverter()
+        {
+            // Arrange
+
+            var content = new StringContent("a", Encoding.UTF8, "text/plain");
+
+            // Act
+
+            SchemaEcho result = await new PlainTextSerializer().DeserializeAsync<SchemaEcho>(content,
+                new PlainTextSerializationData { Format = "fmt", ContentEncoding = "enc" });
+
+            // Assert
+
+            result.Text.Should().Be("fmt|enc|a");
+        }
+
+        [Fact]
+        public void SchemaFormat_PlainTextSerializationData_CombinesFormatAndContentEncoding()
+        {
+            // Act
+
+            ISchemaSerializationData data = new PlainTextSerializationData { Format = "fmt", ContentEncoding = "enc" };
+
+            // Assert
+
+            data.SchemaFormat.Should().Be(new LiteralSchemaFormat("fmt", "enc"));
+        }
+
         // Encodes to "+/+/", which uses both characters that differ between base64 and base64url
         private static readonly byte[] s_bytes = [0xFB, 0xFF, 0xBF];
 

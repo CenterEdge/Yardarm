@@ -33,6 +33,29 @@ internal sealed class NullableLiteralConverter<T>(LiteralConverter<T> innerConve
         return innerConverter.Write(value.GetValueOrDefault(), format);
     }
 
+    /// <inheritdoc />
+    [return: NotNullIfNotNull(nameof(value))]
+    public override T? Read(string? value, in LiteralSchemaFormat format)
+    {
+        if (value is null)
+        {
+            return null;
+        }
+
+        return innerConverter.Read(value, in format);
+    }
+
+    /// <inheritdoc />
+    public override string Write(T? value, in LiteralSchemaFormat format)
+    {
+        if (value is null)
+        {
+            return "";
+        }
+
+        return innerConverter.Write(value.GetValueOrDefault(), in format);
+    }
+
 #if NET6_0_OR_GREATER
 
     /// <inheritdoc />
@@ -45,6 +68,18 @@ internal sealed class NullableLiteralConverter<T>(LiteralConverter<T> innerConve
         }
 
         return innerConverter.TryWrite(value.GetValueOrDefault(), format, destination, out charsWritten);
+    }
+
+    /// <inheritdoc />
+    public override bool TryWrite(T? value, in LiteralSchemaFormat format, Span<char> destination, out int charsWritten)
+    {
+        if (value is null)
+        {
+            charsWritten = 0;
+            return true;
+        }
+
+        return innerConverter.TryWrite(value.GetValueOrDefault(), in format, destination, out charsWritten);
     }
 
 #endif

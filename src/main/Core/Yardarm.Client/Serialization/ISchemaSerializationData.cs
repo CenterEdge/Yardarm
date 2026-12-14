@@ -1,3 +1,5 @@
+using RootNamespace.Serialization.Literals;
+
 namespace RootNamespace.Serialization;
 
 /// <summary>
@@ -6,7 +8,8 @@ namespace RootNamespace.Serialization;
 public interface ISchemaSerializationData : ISerializationData
 {
     /// <summary>
-    /// The schema format, such as <c>date</c>, or <c>null</c> if the schema has no format.
+    /// The schema format, such as <c>date</c>, and content encoding, such as <c>base64</c>, used to write and
+    /// read the value as a literal.
     /// </summary>
-    string? Format { get; }
+    LiteralSchemaFormat SchemaFormat { get; }
 }

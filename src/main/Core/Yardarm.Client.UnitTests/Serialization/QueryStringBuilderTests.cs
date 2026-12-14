@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using FluentAssertions;
 using RootNamespace.Serialization;
+using RootNamespace.Serialization.Literals;
 using Xunit;
 
 namespace Yardarm.Client.UnitTests.Serialization
@@ -928,6 +929,86 @@ namespace Yardarm.Client.UnitTests.Serialization
             // Assert
 
             builder.ToString().Should().Be("base/uri?r=100&g=200");
+        }
+
+        #endregion
+
+        #region LiteralSchemaFormat
+
+        [Fact]
+        public void AppendPrimitive_SchemaFormat_ReachesConverter()
+        {
+            // Arrange
+
+            var builder = new QueryStringBuilder("base/uri");
+
+            // Act
+
+            builder.AppendPrimitive("name", new SchemaEcho("a"), false, new LiteralSchemaFormat("fmt", "enc"));
+
+            // Assert
+
+            builder.ToString().Should().Be("base/uri?name=fmt%7Cenc%7Ca");
+        }
+
+        [Fact]
+        public void AppendList_SchemaFormat_ReachesConverter()
+        {
+            // Arrange
+
+            var builder = new QueryStringBuilder("base/uri");
+
+            // Act
+
+            builder.AppendList("name", [new SchemaEcho("a"), new SchemaEcho("b")], false, ",", false,
+                new LiteralSchemaFormat("fmt", "enc"));
+
+            // Assert
+
+            builder.ToString().Should().Be("base/uri?name=fmt%7Cenc%7Ca,fmt%7Cenc%7Cb");
+        }
+
+        [Fact]
+        public void AppendObject_SchemaFormat_ReachesConverter()
+        {
+            // Arrange
+
+            var builder = new QueryStringBuilder("base/uri");
+
+            // Act
+
+            builder.AppendObject("name", [new KeyValuePair<string, SchemaEcho>("key", new SchemaEcho("a"))], true, ",",
+                false, new LiteralSchemaFormat("fmt", "enc"));
+
+            // Assert
+
+            builder.ToString().Should().Be("base/uri?key=fmt%7Cenc%7Ca");
+        }
+
+        [Fact]
+        public void SerializeProperty_SchemaFormat_ReachesConverter()
+        {
+            // Act
+
+            string? result = QueryStringBuilder.SerializeProperty(new SchemaEcho("a"), new LiteralSchemaFormat("fmt", "enc"));
+
+            // Assert
+
+            result.Should().Be("fmt|enc|a");
+        }
+
+        [Fact]
+        public void SerializeProperties_SchemaFormat_ReachesConverter()
+        {
+            // Act
+
+            var result = QueryStringBuilder.SerializeProperties([],
+                [new KeyValuePair<string, SchemaEcho>("key", new SchemaEcho("a"))],
+                new LiteralSchemaFormat("fmt", "enc"));
+
+            // Assert
+
+            result.Should().ContainSingle().Which.Should().Be(new KeyValuePair<string, string?>("key", "fmt|enc|a"));
         }
 
         #endregion

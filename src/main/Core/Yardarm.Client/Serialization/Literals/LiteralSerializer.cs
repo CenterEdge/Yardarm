@@ -12,11 +12,17 @@ namespace RootNamespace.Serialization.Literals;
 /// </summary>
 public static class LiteralSerializer
 {
-    public static string Serialize<T>(T value, string? format = null)
+    public static string Serialize<T>(T value, string? format = null) =>
+        Serialize(value, new LiteralSchemaFormat(format));
+
+    /// <summary>
+    /// Serializes a value using the schema format and content encoding.
+    /// </summary>
+    public static string Serialize<T>(T value, in LiteralSchemaFormat format)
     {
         if (LiteralConverterRegistry.Instance.TryGet(out LiteralConverter<T>? converter))
         {
-            return converter.Write(value, format);
+            return converter.Write(value, in format);
         }
 
         if (value is IFormattable)
@@ -29,6 +35,8 @@ public static class LiteralSerializer
 
 #if NET6_0_OR_GREATER
 
+    // Kept separate from the LiteralSchemaFormat overload rather than forwarding to it, since forwarding
+    // would allocate a string for the format. Path interpolation passes formats as spans, often slices.
     public static bool TrySerialize<T>(T value, ReadOnlySpan<char> format, Span<char> destination, out int charsWritten)
     {
         if (LiteralConverterRegistry.Instance.TryGet(out LiteralConverter<T>? converter))
@@ -36,6 +44,24 @@ public static class LiteralSerializer
             return converter.TryWrite(value, format, destination, out charsWritten);
         }
 
+        return TrySerializeWithoutConverter(value, destination, out charsWritten);
+    }
+
+    /// <summary>
+    /// Tries to serialize a value to a character buffer using the schema format and content encoding.
+    /// </summary>
+    public static bool TrySerialize<T>(T value, in LiteralSchemaFormat format, Span<char> destination, out int charsWritten)
+    {
+        if (LiteralConverterRegistry.Instance.TryGet(out LiteralConverter<T>? converter))
+        {
+            return converter.TryWrite(value, in format, destination, out charsWritten);
+        }
+
+        return TrySerializeWithoutConverter(value, destination, out charsWritten);
+    }
+
+    private static bool TrySerializeWithoutConverter<T>(T value, Span<char> destination, out int charsWritten)
+    {
         string? strValue = null;
 
         if (value is not null)
@@ -73,11 +99,18 @@ public static class LiteralSerializer
 #endif
 
     [return: NotNullIfNotNull(nameof(value))]
-    public static T? Deserialize<T>(string? value, string? format = null)
+    public static T? Deserialize<T>(string? value, string? format = null) =>
+        Deserialize<T>(value, new LiteralSchemaFormat(format));
+
+    /// <summary>
+    /// Deserializes a value using the schema format and content encoding.
+    /// </summary>
+    [return: NotNullIfNotNull(nameof(value))]
+    public static T? Deserialize<T>(string? value, in LiteralSchemaFormat format)
     {
         if (LiteralConverterRegistry.Instance.TryGet(out LiteralConverter<T>? converter))
         {
-            return converter.Read(value, format);
+            return converter.Read(value, in format);
         }
 
         if (value is null)
@@ -111,9 +144,27 @@ public static class LiteralSerializer
     }
 
     public static string JoinList<T>(string separator, IEnumerable<T> list, string? format = null) =>
-        string.Join(separator, list
-            .Select(p => Serialize(p, format)));
+        JoinList(separator, list, new LiteralSchemaFormat(format));
+
+    /// <summary>
+    /// Serializes each value using the schema format and content encoding, and joins them with a separator.
+    /// </summary>
+    public static string JoinList<T>(string separator, IEnumerable<T> list, in LiteralSchemaFormat format)
+    {
+        LiteralSchemaFormat schemaFormat = format; // in parameters can't be captured by lambdas
+        return string.Join(separator, list
+            .Select(p => Serialize(p, in schemaFormat)));
+    }
 
     public static List<T> DeserializeList<T>(IEnumerable<string> values, string? format = null) =>
-        [.. values.Select(p => Deserialize<T>(p, format))];
+        DeserializeList<T>(values, new LiteralSchemaFormat(format));
+
+    /// <summary>
+    /// Deserializes each value using the schema format and content encoding.
+    /// </summary>
+    public static List<T> DeserializeList<T>(IEnumerable<string> values, in LiteralSchemaFormat format)
+    {
+        LiteralSchemaFormat schemaFormat = format; // in parameters can't be captured by lambdas
+        return [.. values.Select(p => Deserialize<T>(p, in schemaFormat))];
+    }
 }

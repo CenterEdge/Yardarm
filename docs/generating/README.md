@@ -183,8 +183,9 @@ unencoded bytes. A `type: string` with neither is plain text.
 
 `text/plain` has a lower priority than JSON and multipart, so a typed response body prefers those media types when
 they are also offered, and requests ask for `text/plain` with `q=0.5` in `Accept`. A `text/plain` body with no
-schema, or with an object, array or composed schema, is not typed, so it uses an `{Operation}HttpContentRequest` class
-or has no typed response body.
+schema, or with an object, array or composed (`allOf`, `anyOf` or `oneOf`) schema, is not typed, so it uses an
+`{Operation}HttpContentRequest` class or has no typed response body. A string with `format: date` or `full-date` is
+also not typed yet, because the body serializer does not receive the schema format.
 
 ## A note on System.Text.Json support
 

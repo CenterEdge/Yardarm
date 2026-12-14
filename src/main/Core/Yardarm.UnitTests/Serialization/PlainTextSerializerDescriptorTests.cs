@@ -19,6 +19,7 @@ public class PlainTextSerializerDescriptorTests
     [InlineData("""{ "type": "string" }""")]
     [InlineData("""{ "type": "string", "contentEncoding": "base64" }""")]
     [InlineData("""{ "type": "string", "format": "binary" }""")]
+    [InlineData("""{ "type": "string", "format": "date-time" }""")]
     [InlineData("""{ "type": "string", "enum": ["a", "b"] }""")]
     [InlineData("""{ "type": "integer" }""")]
     [InlineData("""{ "type": "number" }""")]
@@ -41,7 +42,13 @@ public class PlainTextSerializerDescriptorTests
     [InlineData("""{ "type": "object", "properties": { "a": { "type": "string" } } }""")]
     [InlineData("""{ "type": "array", "items": { "type": "string" } }""")]
     [InlineData("""{ "oneOf": [{ "type": "string" }, { "type": "integer" }] }""")]
-    public void Select_TextPlainStructuredSchema_ReturnsNull(string schemaJson)
+    [InlineData("""{ "type": "string", "allOf": [{ "maxLength": 10 }] }""")]
+    [InlineData("""{ "type": "string", "anyOf": [{ "maxLength": 10 }] }""")]
+    [InlineData("""{ "oneOf": [{ "type": "string", "allOf": [{ "maxLength": 10 }] }, { "type": "null" }] }""")]
+    [InlineData("""{ "type": "string", "format": "date" }""")]
+    [InlineData("""{ "type": "string", "format": "full-date" }""")]
+    [InlineData("""{ "type": ["string", "null"], "format": "date" }""")]
+    public void Select_TextPlainUnsupportedSchema_ReturnsNull(string schemaJson)
     {
         // Act
 

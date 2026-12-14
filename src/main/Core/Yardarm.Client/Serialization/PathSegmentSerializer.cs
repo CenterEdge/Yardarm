@@ -26,10 +26,20 @@ internal static class PathSegmentSerializer
     public static string SerializeList<T>(string name, IEnumerable<T> values, PathSegmentStyle style = PathSegmentStyle.Simple, bool explode = false, string? format = null) =>
         SerializeList(name, values, style, explode, new LiteralSchemaFormat(format));
 
-    public static string SerializeList<T>(string name, IEnumerable<T> values, PathSegmentStyle style, bool explode, in LiteralSchemaFormat format) =>
-        values is IEnumerable<byte[]?> byteArrays
-            ? SerializeListCore(name, byteArrays.Select(p => p is null ? "" : EscapeBase64(p)), style, explode, format: default)
-            : SerializeListCore(name, values, style, explode, in format);
+    public static string SerializeList<T>(string name, IEnumerable<T> values, PathSegmentStyle style, bool explode, in LiteralSchemaFormat format)
+    {
+        if (values is IEnumerable<byte[]?> byteArrays)
+        {
+            // Lambdas can't capture in parameters
+            LiteralSchemaFormat schemaFormat = format;
+
+            // The values are already serialized, so they're joined without a format
+            return SerializeListCore(name, byteArrays.Select(p => p is null ? "" : SerializeBytes(p, in schemaFormat)),
+                style, explode, format: default);
+        }
+
+        return SerializeListCore(name, values, style, explode, in format);
+    }
 
     private static string SerializeListCore<T>(string name, IEnumerable<T> values, PathSegmentStyle style, bool explode, in LiteralSchemaFormat format) =>
         style switch
@@ -101,11 +111,15 @@ internal static class PathSegmentSerializer
         return $";{name}={SerializeScalar(value, format)}";
     }
 
-    // Standard base64 may contain '/', '+' and '=', so byte[] values are escaped to stay within one path segment.
     private static string SerializeScalar<T>(T value, in LiteralSchemaFormat format) =>
         value is byte[] bytes
-            ? EscapeBase64(bytes)
+            ? SerializeBytes(bytes, in format)
             : LiteralSerializer.Serialize(value, format);
+
+    // Standard base64 may contain '/', '+' and '=', so byte[] values are escaped to stay within one path segment.
+    // They go through the literal converter so it receives the schema format and content encoding.
+    private static string SerializeBytes(byte[] value, in LiteralSchemaFormat format) =>
+        Uri.EscapeDataString(LiteralSerializer.Serialize(value, in format));
 
     internal static string EscapeBase64(byte[] value) =>
         Uri.EscapeDataString(Convert.ToBase64String(value));

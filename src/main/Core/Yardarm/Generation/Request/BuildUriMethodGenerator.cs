@@ -76,7 +76,6 @@ public class BuildUriMethodGenerator(
                         IdentifierName("SerializeList")),
                     ArgumentList(SeparatedList([
                         Argument(SyntaxHelpers.StringLiteral(pathSegment.Value)),
-                        Argument(SyntaxHelpers.StringLiteral(pathSegment.Value)),
                         Argument(IdentifierName(propertyNameFormatter.Format(pathSegment.Value))),
                         Argument(GetStyleExpression(parameter)),
                         Argument(GetExplodeExpression(parameter)),

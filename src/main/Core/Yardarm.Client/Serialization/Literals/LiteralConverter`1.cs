@@ -29,6 +29,33 @@ public abstract class LiteralConverter<T> : LiteralConverter
     /// <returns>Value serialized as a string, or an empty string if null.</returns>
     public abstract string Write(T value, string? format);
 
+    /// <summary>
+    /// Read a value from a string, using the schema format and content encoding.
+    /// </summary>
+    /// <param name="value">String to read.</param>
+    /// <param name="format">Format and content encoding from the OpenAPI schema.</param>
+    /// <returns>Value parsed from the string.</returns>
+    /// <remarks>
+    /// Override this method to use <see cref="LiteralSchemaFormat.ContentEncoding"/>. The default implementation
+    /// calls <see cref="Read(string?, string?)"/> with <see cref="LiteralSchemaFormat.Format"/>.
+    /// </remarks>
+    [return: NotNullIfNotNull(nameof(value))]
+    public virtual T? Read(string? value, in LiteralSchemaFormat format) =>
+        Read(value, format.Format);
+
+    /// <summary>
+    /// Write a value to a string, using the schema format and content encoding.
+    /// </summary>
+    /// <param name="value">Value to write.</param>
+    /// <param name="format">Format and content encoding from the OpenAPI schema.</param>
+    /// <returns>Value serialized as a string, or an empty string if null.</returns>
+    /// <remarks>
+    /// Override this method to use <see cref="LiteralSchemaFormat.ContentEncoding"/>. The default implementation
+    /// calls <see cref="Write(T, string?)"/> with <see cref="LiteralSchemaFormat.Format"/>.
+    /// </remarks>
+    public virtual string Write(T value, in LiteralSchemaFormat format) =>
+        Write(value, format.Format);
+
 #if NET6_0_OR_GREATER
 
     /// <summary>
@@ -44,15 +71,37 @@ public abstract class LiteralConverter<T> : LiteralConverter
         // Fallback implementation for LiteralConverter implementations that don't implement TryWrite.
         // It is recommended to override this method for performance reasons.
 
-        string serialized = Write(value, format.Length > 0 ? new string(format) : null);
+        return TryCopyTo(Write(value, format.Length > 0 ? new string(format) : null), destination, out charsWritten);
+    }
 
-        if (!serialized.TryCopyTo(destination))
+    /// <summary>
+    /// Try to write a value to a character buffer, using the schema format and content encoding.
+    /// </summary>
+    /// <param name="value">Value to write.</param>
+    /// <param name="format">Format and content encoding from the OpenAPI schema.</param>
+    /// <param name="destination">Buffer to write to.</param>
+    /// <param name="charsWritten">Number of characters written to the buffer.</param>
+    /// <returns>True if the value was successfully written, otherwise false.</returns>
+    /// <remarks>
+    /// Without a content encoding, the default implementation calls
+    /// <see cref="TryWrite(T, ReadOnlySpan{char}, Span{char}, out int)"/> with <see cref="LiteralSchemaFormat.Format"/>.
+    /// With a content encoding, it calls <see cref="Write(T, in LiteralSchemaFormat)"/> and copies the result, so
+    /// converters which only override that method still receive the content encoding.
+    /// </remarks>
+    public virtual bool TryWrite(T value, in LiteralSchemaFormat format, Span<char> destination, out int charsWritten) =>
+        format.ContentEncoding is null
+            ? TryWrite(value, format.Format.AsSpan(), destination, out charsWritten)
+            : TryCopyTo(Write(value, in format), destination, out charsWritten);
+
+    private protected static bool TryCopyTo(string value, Span<char> destination, out int charsWritten)
+    {
+        if (!value.TryCopyTo(destination))
         {
             charsWritten = 0;
             return false;
         }
 
-        charsWritten = serialized.Length;
+        charsWritten = value.Length;
         return true;
     }
 

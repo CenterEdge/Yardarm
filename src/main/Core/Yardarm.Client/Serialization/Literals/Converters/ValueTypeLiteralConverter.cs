@@ -20,6 +20,23 @@ internal abstract class ValueTypeLiteralConverter<T> : LiteralConverter<T>, IVal
 
     protected abstract T ReadCore(string value, string? format);
 
+    public sealed override T Read(string? value, in LiteralSchemaFormat format)
+    {
+        if (value is null)
+        {
+            return default;
+        }
+
+        return ReadCore(value, in format);
+    }
+
+    /// <summary>
+    /// Reads a non-null value using the schema format and content encoding. The default implementation calls
+    /// <see cref="ReadCore(string, string?)"/> with <see cref="LiteralSchemaFormat.Format"/>.
+    /// </summary>
+    protected virtual T ReadCore(string value, in LiteralSchemaFormat format) =>
+        ReadCore(value, format.Format);
+
     /// <summary>
     /// Creates a literal converter for the nullable version of <typeparamref name="T"/>.
     /// </summary>

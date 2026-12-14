@@ -12,6 +12,8 @@ namespace Yardarm.Names
         NameSyntax PlainTextSerializationData =>
             QualifiedName(Name, IdentifierName("PlainTextSerializationData"));
         NameSyntax LiteralConverterAttribute { get; }
+        NameSyntax LiteralSchemaFormat =>
+            QualifiedName(QualifiedName(Name, IdentifierName("Literals")), IdentifierName("LiteralSchemaFormat"));
         NameSyntax ISerializationData { get; }
         NameSyntax ITypeSerializer { get; }
         NameSyntax ITypeSerializerRegistry { get; }

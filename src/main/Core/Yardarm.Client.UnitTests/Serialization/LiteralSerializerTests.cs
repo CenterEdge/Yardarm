@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Globalization;
 using FluentAssertions;
 using RootNamespace.Models;
 using RootNamespace.Serialization.Literals;
@@ -151,6 +152,43 @@ namespace Yardarm.Client.UnitTests.Serialization
             // Act
 
             string result = LiteralSerializer.Serialize(new DateTime(2020, 1, 2, 3, 4, 5), format);
+
+            // Assert
+
+            result.Should().Be("2020-01-02");
+        }
+
+        [Theory]
+        [InlineData("date")]
+        [InlineData("full-date")]
+        public void Serialize_DateNonGregorianCulture_ReturnsGregorianString(string format)
+        {
+            // Arrange
+
+            using var _ = new CultureScope("th-TH");
+
+            // Act
+
+            string result = LiteralSerializer.Serialize(new DateTime(2020, 1, 2, 3, 4, 5), format);
+
+            // Assert
+
+            result.Should().Be("2020-01-02");
+        }
+
+        [Theory]
+        [InlineData("date")]
+        [InlineData("full-date")]
+        public void Serialize_DateTimeOffsetDateNonGregorianCulture_ReturnsGregorianString(string format)
+        {
+            // Arrange
+
+            using var _ = new CultureScope("th-TH");
+
+            // Act
+
+            string result = LiteralSerializer.Serialize(
+                new DateTimeOffset(2020, 1, 2, 3, 4, 5, TimeSpan.FromHours(-4)), format);
 
             // Assert
 
@@ -519,6 +557,92 @@ namespace Yardarm.Client.UnitTests.Serialization
             // Act
 
             bool result = LiteralSerializer.TrySerialize(new DateTime(2020, 1, 2, 3, 4, 5),
+                format, buffer, out var charsWritten);
+
+            // Assert
+
+            result.Should().BeTrue();
+            buffer[..charsWritten].ToString().Should().Be("2020-01-02");
+        }
+
+        [Theory]
+        [InlineData("date")]
+        [InlineData("full-date")]
+        public void TrySerialize_DateNonGregorianCulture_ReturnsGregorianString(string format)
+        {
+            // Arrange
+
+            using var _ = new CultureScope("th-TH");
+            Span<char> buffer = stackalloc char[256];
+
+            // Act
+
+            bool result = LiteralSerializer.TrySerialize(new DateTime(2020, 1, 2, 3, 4, 5),
+                format, buffer, out var charsWritten);
+
+            // Assert
+
+            result.Should().BeTrue();
+            buffer[..charsWritten].ToString().Should().Be("2020-01-02");
+        }
+
+        [Theory]
+        [InlineData("date")]
+        [InlineData("full-date")]
+        public void TrySerialize_DateTimeOffsetDateNonGregorianCulture_ReturnsGregorianString(string format)
+        {
+            // Arrange
+
+            using var _ = new CultureScope("th-TH");
+            Span<char> buffer = stackalloc char[256];
+
+            // Act
+
+            bool result = LiteralSerializer.TrySerialize(
+                new DateTimeOffset(2020, 1, 2, 3, 4, 5, TimeSpan.FromHours(-4)),
+                format, buffer, out var charsWritten);
+
+            // Assert
+
+            result.Should().BeTrue();
+            buffer[..charsWritten].ToString().Should().Be("2020-01-02");
+        }
+
+        [Theory]
+        [InlineData("date")]
+        [InlineData("full-date")]
+        public void DateTimeLiteralConverter_TryWriteNonGregorianCulture_ReturnsGregorianString(string format)
+        {
+            // Arrange
+
+            using var _ = new CultureScope("th-TH");
+            Span<char> buffer = stackalloc char[256];
+
+            // Act
+
+            bool result = new DateTimeLiteralConverter().TryWrite(new DateTime(2020, 1, 2, 3, 4, 5),
+                format, buffer, out var charsWritten);
+
+            // Assert
+
+            result.Should().BeTrue();
+            buffer[..charsWritten].ToString().Should().Be("2020-01-02");
+        }
+
+        [Theory]
+        [InlineData("date")]
+        [InlineData("full-date")]
+        public void DateTimeOffsetLiteralConverter_TryWriteNonGregorianCulture_ReturnsGregorianString(string format)
+        {
+            // Arrange
+
+            using var _ = new CultureScope("th-TH");
+            Span<char> buffer = stackalloc char[256];
+
+            // Act
+
+            bool result = new DateTimeOffsetLiteralConverter().TryWrite(
+                new DateTimeOffset(2020, 1, 2, 3, 4, 5, TimeSpan.FromHours(-4)),
                 format, buffer, out var charsWritten);
 
             // Assert
@@ -1477,6 +1601,21 @@ namespace Yardarm.Client.UnitTests.Serialization
         }
 
         #endregion
+
+        private sealed class CultureScope : IDisposable
+        {
+            private readonly CultureInfo _originalCulture = CultureInfo.CurrentCulture;
+
+            public CultureScope(string cultureName)
+            {
+                CultureInfo.CurrentCulture = new CultureInfo(cultureName);
+            }
+
+            public void Dispose()
+            {
+                CultureInfo.CurrentCulture = _originalCulture;
+            }
+        }
 
         [LiteralConverter(typeof(CustomConverter))]
         private readonly record struct IntWrapper(int Value);

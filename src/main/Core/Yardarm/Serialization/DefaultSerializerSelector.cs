@@ -28,7 +28,8 @@ namespace Yardarm.Serialization
 
         public SerializerDescriptorWithPriority? Select(ILocatedOpenApiElement<IOpenApiMediaType> mediaType)
         {
-            if (_descriptors.TryGetValue(mediaType.Key, out SerializerDescriptorWithPriority descriptor))
+            if (_descriptors.TryGetValue(mediaType.Key, out SerializerDescriptorWithPriority descriptor)
+                && descriptor.Descriptor.SupportsSchema?.Invoke(mediaType.Element.Schema) != false)
             {
                 return descriptor;
             }

@@ -1,0 +1,118 @@
+#nullable enable
+
+using System.Collections.Immutable;
+using System.Linq;
+using FluentAssertions;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.OpenApi;
+using Microsoft.OpenApi.Reader;
+using Xunit;
+using Yardarm.Serialization;
+using Yardarm.Spec;
+
+namespace Yardarm.UnitTests.Serialization;
+
+public class PlainTextSerializerDescriptorTests
+{
+    [Theory]
+    [InlineData("""{ "type": "string" }""")]
+    [InlineData("""{ "type": "string", "contentEncoding": "base64" }""")]
+    [InlineData("""{ "type": "string", "format": "binary" }""")]
+    [InlineData("""{ "type": "string", "enum": ["a", "b"] }""")]
+    [InlineData("""{ "type": "integer" }""")]
+    [InlineData("""{ "type": "number" }""")]
+    [InlineData("""{ "type": "boolean" }""")]
+    [InlineData("""{ "type": ["string", "null"] }""")]
+    public void Select_TextPlainPrimitiveSchema_ReturnsPlainText(string schemaJson)
+    {
+        // Act
+
+        var result = CreateSelector().Select(MediaType("text/plain", schemaJson));
+
+        // Assert
+
+        result.Should().NotBeNull();
+        result!.Value.Descriptor.NameSegment.Should().Be("PlainText");
+        result.Value.Quality.Should().Be(0.5);
+    }
+
+    [Theory]
+    [InlineData("""{ "type": "object", "properties": { "a": { "type": "string" } } }""")]
+    [InlineData("""{ "type": "array", "items": { "type": "string" } }""")]
+    [InlineData("""{ "oneOf": [{ "type": "string" }, { "type": "integer" }] }""")]
+    public void Select_TextPlainStructuredSchema_ReturnsNull(string schemaJson)
+    {
+        // Act
+
+        var result = CreateSelector().Select(MediaType("text/plain", schemaJson));
+
+        // Assert
+
+        result.Should().BeNull();
+    }
+
+    [Fact]
+    public void Select_TextPlainNoSchema_ReturnsNull()
+    {
+        // Act
+
+        var result = CreateSelector().Select(MediaType("text/plain", null));
+
+        // Assert
+
+        result.Should().BeNull();
+    }
+
+    [Fact]
+    public void Select_SupportsSchemaFalse_ReturnsNull()
+    {
+        // Arrange
+
+        var selector = new DefaultSerializerSelector([
+            new SerializerDescriptor(
+                ImmutableHashSet.Create(new SerializerMediaType("application/test", 1.0)),
+                "Test",
+                SyntaxFactory.IdentifierName("TestSerializer"))
+            {
+                SupportsSchema = _ => false
+            }
+        ]);
+
+        // Act
+
+        var result = selector.Select(MediaType("application/test", """{ "type": "string" }"""));
+
+        // Assert
+
+        result.Should().BeNull();
+    }
+
+    private static ISerializerSelector CreateSelector() =>
+        new ServiceCollection()
+            .AddYardarm(new YardarmGenerationSettings(), new OpenApiDocument())
+            .BuildServiceProvider()
+            .GetRequiredService<ISerializerSelector>();
+
+    private static ILocatedOpenApiElement<IOpenApiMediaType> MediaType(string mediaType, string? schemaJson)
+    {
+        string schema = schemaJson is null ? "" : "\"schema\": " + schemaJson;
+        var document = OpenApiDocument.Parse($$"""
+            {
+              "openapi": "3.1.1",
+              "info": { "title": "Test", "version": "1.0" },
+              "paths": {
+                "/things": {
+                  "post": {
+                    "operationId": "postThing",
+                    "requestBody": { "content": { "{{mediaType}}": { {{schema}} } } },
+                    "responses": { "204": { "description": "No Content" } }
+                  }
+                }
+              }
+            }
+            """, "json", new OpenApiReaderSettings()).Document!;
+
+        return document.Paths.ToLocatedElements().GetOperations().GetRequestBodies().GetMediaTypes().Single();
+    }
+}

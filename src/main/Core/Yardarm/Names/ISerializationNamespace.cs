@@ -1,4 +1,5 @@
 ﻿using Microsoft.CodeAnalysis.CSharp.Syntax;
+using static Microsoft.CodeAnalysis.CSharp.SyntaxFactory;
 
 namespace Yardarm.Names
 {
@@ -6,6 +7,8 @@ namespace Yardarm.Names
     public interface ISerializationNamespace : IKnownNamespace
     {
         NameSyntax HeaderSerializer { get; }
+        NameSyntax PlainTextSerializer =>
+            QualifiedName(Name, IdentifierName("PlainTextSerializer"));
         NameSyntax LiteralConverterAttribute { get; }
         NameSyntax ISerializationData { get; }
         NameSyntax ITypeSerializer { get; }

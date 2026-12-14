@@ -92,6 +92,36 @@
         }
       }
     },
+    "/files/notes": {
+      "post": {
+        "operationId": "addFileNote",
+        "tags": [
+          "Files"
+        ],
+        "requestBody": {
+          "content": {
+            "text/plain": {
+              "schema": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "integer",
+                  "format": "int64"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/files/{id}": {
       "parameters": [
         {

@@ -117,6 +117,15 @@ public static class YardarmCoreServiceCollectionExtensions
                 ImmutableHashSet.Create(new SerializerMediaType("multipart/form-data", 0.9)),
                 "Multipart",
                 serviceProvider.GetRequiredService<ISerializationNamespace>().MultipartFormDataSerializer));
+            services.AddSerializerDescriptor(serviceProvider => new SerializerDescriptor(
+                // Lower priority than JSON and multipart, so that structured media types are preferred when offered
+                ImmutableHashSet.Create(new SerializerMediaType("text/plain", 0.5)),
+                "PlainText",
+                serviceProvider.GetRequiredService<ISerializationNamespace>().PlainTextSerializer)
+            {
+                // PlainTextSerializer writes scalars as literals and raw binary as-is, but can't handle objects or arrays
+                SupportsSchema = PlainTextSchemaFilter.IsSupported
+            });
 
             // Other
             services

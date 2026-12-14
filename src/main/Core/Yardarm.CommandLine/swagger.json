@@ -6810,6 +6810,48 @@
         }
       }
     },
+    "/api/v1/pathlists/{ids}/{names}": {
+      "get": {
+        "tags": [
+          "PathLists"
+        ],
+        "summary": "Echo list path segments, to cover array path parameters.",
+        "operationId": "echoPathLists",
+        "parameters": [
+          {
+            "name": "ids",
+            "in": "path",
+            "required": true,
+            "style": "simple",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "format": "int32"
+              }
+            }
+          },
+          {
+            "name": "names",
+            "in": "path",
+            "required": true,
+            "style": "matrix",
+            "explode": true,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
     "/api/v1/integerformats/{int8}/{uint8}": {
       "post": {
         "tags": [

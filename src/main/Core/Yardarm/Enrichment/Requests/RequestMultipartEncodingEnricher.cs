@@ -198,22 +198,25 @@ namespace Yardarm.Enrichment.Requests
                 Argument(SyntaxHelpers.StringLiteral(propertyName))
             };
 
-            bool isBase64Encoded = IsBase64EncodedByteArray(propertySchema);
-            if (isBase64Encoded)
+            string? contentEncoding = IsBase64EncodedByteArray(propertySchema) ? "base64"
+                : Base64UrlSchemaDetector.IsBase64UrlByteArray(propertySchema) ? "base64url"
+                : null;
+            if (contentEncoding is not null)
             {
-                arguments = [.. arguments, Argument(SyntaxHelpers.StringLiteral("base64"))];
+                arguments = [.. arguments, Argument(SyntaxHelpers.StringLiteral(contentEncoding))];
             }
 
             return Argument(InvocationExpression(
                 MemberAccessExpression(SyntaxKind.SimpleMemberAccessExpression,
                     _serializationNamespace.MultipartPropertyInfo(classIdentifier),
-                    IdentifierName(isBase64Encoded ? "CreateWithContentEncoding" : "Create")),
+                    IdentifierName(contentEncoding is not null ? "CreateWithContentEncoding" : "Create")),
                 ArgumentList(SeparatedList(arguments.Concat(mediaTypes)))));
         }
 
-        // A part generated as byte[] from contentEncoding: base64. Other encodings are ignored or, like base64url,
-        // generated as string, and enums are generated as enum types, so those are sent as text. Legacy
-        // format: byte has no contentEncoding and keeps its existing behavior.
+        // A part generated as byte[] from contentEncoding: base64. Other encodings are ignored, and enums are
+        // generated as enum types, so those are sent as text. Legacy format: byte has no contentEncoding and keeps
+        // its existing behavior. base64url parts are also byte[], but MIME has no matching Content-Transfer-Encoding,
+        // so they keep the text/plain default and are sent as base64url text.
         internal static bool IsBase64EncodedByteArray(IOpenApiSchema schema) =>
             schema.IsType(JsonSchemaType.String)
             && string.Equals(schema.ContentEncoding, "base64", StringComparison.OrdinalIgnoreCase)

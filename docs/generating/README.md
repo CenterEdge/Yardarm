@@ -141,7 +141,7 @@ The first matching rule applies:
 | Schema | Generated type |
 | ------ | -------------- |
 | `type: string`, `contentEncoding: base64` | `byte[]` |
-| `type: string`, `contentEncoding: base64url` | `string` ([#401](https://github.com/CenterEdge/Yardarm/issues/401)) |
+| `type: string`, `contentEncoding: base64url` | `byte[]` |
 | `type: string`, `format: byte` | `byte[]` |
 | `type: string`, `format: binary` | `Stream` |
 | No `type`, `contentMediaType`, no `contentEncoding` | `Stream` |
@@ -155,6 +155,13 @@ The first matching rule applies:
 `byte[]` values are sent as standard base64 strings in JSON and `text/plain` bodies and in path, query and header
 parameters. In a path, the base64 is percent-encoded so that `/`, `+` and `=` stay within one segment.
 
+`byte[]` values from `contentEncoding: base64url` use the URL-safe alphabet (`-` and `_`) with no padding in JSON
+properties, in `text/plain` request and response bodies, in path, query and header parameters, in response headers
+and in multipart parts. Input is accepted with or without padding.
+
+base64url support uses `System.Buffers.Text.Base64Url`, which is built into .NET 9 and later. For older target
+frameworks, such as `netstandard2.0` and `net8.0`, the generated package references `Microsoft.Bcl.Memory`.
+
 In `multipart/form-data` and `application/x-www-form-urlencoded` bodies, the default content type of a part follows
 the OpenAPI Encoding Object, which ignores `contentMediaType`:
 
@@ -162,6 +169,8 @@ the OpenAPI Encoding Object, which ignores `contentMediaType`:
 - A part generated as `byte[]` from `contentEncoding: base64` defaults to `application/octet-stream`. Its body is
   sent as base64 text with a `Content-Transfer-Encoding: base64` header, which OpenAPI treats as equivalent to
   `contentEncoding`.
+- A part generated as `byte[]` from `contentEncoding: base64url` defaults to `text/plain` and is sent as base64url
+  text with no `Content-Transfer-Encoding` header, because MIME has no base64url transfer encoding.
 - An enum with `contentEncoding` is sent as text.
 - A legacy `format: byte` part defaults to `text/plain` and is sent as base64 text.
 
@@ -178,7 +187,8 @@ parameters: enums use their wire values, and the schema `format` is applied, so 
 `yyyy-MM-dd` even when it is generated as `DateTime`.
 
 The media type alone never implies base64. A body is only base64 when its schema declares it with
-`contentEncoding: base64` or `format: byte`, which generates `byte[]` sent as base64 text. Raw binary, such as
+`contentEncoding: base64` or `format: byte`, which generates `byte[]` sent as base64 text, or with
+`contentEncoding: base64url`, which generates `byte[]` sent as base64url text. Raw binary, such as
 `format: binary` or a schema with `contentMediaType` and no `type`, generates `Stream` and is sent and read as the
 unencoded bytes. A `type: string` with neither is plain text.
 

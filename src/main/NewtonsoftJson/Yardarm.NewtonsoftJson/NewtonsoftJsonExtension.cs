@@ -22,6 +22,7 @@ namespace Yardarm.NewtonsoftJson
                 .AddOpenApiSyntaxNodeEnricher<JsonEnumEnricher>()
                 .AddOpenApiSyntaxNodeEnricher<JsonDiscriminatorEnricher>()
                 .AddOpenApiSyntaxNodeEnricher<JsonDateOnlyPropertyEnricher>()
+                .AddOpenApiSyntaxNodeEnricher<JsonBase64UrlPropertyEnricher>()
                 .AddOpenApiSyntaxNodeEnricher<JsonDiscriminatedUnionEnricher>()
                 .AddOpenApiSyntaxNodeEnricher<JsonExtensibleEnumEnricher>()
                 .AddSingleton<IDependencyGenerator, JsonDependencyGenerator>()

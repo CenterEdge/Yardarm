@@ -64,11 +64,9 @@ public class StringSchemaGenerator(
     protected override YardarmTypeInfo CreateTypeInfo() =>
         Element.Element.GetBinaryContentKind() switch
         {
-            BinaryContentKind.Base64 => ByteArray,
+            // base64url values are written with the URL-safe alphabet by the literal and JSON converters
+            BinaryContentKind.Base64 or BinaryContentKind.Base64Url => ByteArray,
             BinaryContentKind.Binary => Binary,
-            // The default JSON byte[] converters use standard base64, not the URL-safe alphabet.
-            // https://github.com/CenterEdge/Yardarm/issues/401
-            BinaryContentKind.Base64Url => String,
             _ => Element.Element.Format switch
             {
                 "date" or "full-date" => Context.Options.LegacyDateTimeHandling ? DateTime : DateOnly,

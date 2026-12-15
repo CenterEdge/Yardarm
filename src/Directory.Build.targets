@@ -54,6 +54,11 @@
     <IsPackable>false</IsPackable>
   </PropertyGroup>
 
+  <!-- Supplies System.Buffers.Text.Base64Url, which is built into .NET 9 and later -->
+  <ItemGroup Condition=" '$(IsClientProject)' == 'true' And !$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net9.0'))">
+    <PackageReference Include="Microsoft.Bcl.Memory" />
+  </ItemGroup>
+
   <ItemGroup Condition=" '$(IsClientProject)' == 'true' And $([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net6.0'))">
     <Compile Remove="**/*.netstandard.cs"  />
     <None Include="**/*.netstandard.cs"  />

@@ -126,6 +126,17 @@ public class AddHeadersMethodGeneratorTests
     }
 
     [Fact]
+    public void GenerateGetBody_JsonBase64UrlBody_NoSerializationData()
+    {
+        // JSON bodies get base64url from a converter on the property or type, not from serialization data
+        string result = GenerateGetBody("""
+            "200": { "description": "OK", "content": { "application/json": { "schema": { "type": "string", "contentEncoding": "base64url" } } } }
+            """);
+
+        result.Should().Contain("DeserializeAsync<byte[]>(").And.NotContain("serializationData:");
+    }
+
+    [Fact]
     public void Generate_NoContent_NoAccept()
     {
         string[] result = GenerateAccept("""
@@ -186,6 +197,10 @@ public class AddHeadersMethodGeneratorTests
     [InlineData("""{ "type": "string", "format": "date" }""", "SerializePrimitive", "\"date\"")]
     [InlineData("""{ "type": "integer", "format": "int32" }""", "SerializePrimitive", "\"int32\"")]
     [InlineData("""{ "type": "array", "items": { "type": "string", "format": "date" } }""", "SerializeList", "\"date\"")]
+    [InlineData("""{ "type": "string", "contentEncoding": "base64url" }""", "SerializePrimitive", "new Yardarm.Sdk.Serialization.Literals.LiteralSchemaFormat(null, \"base64url\")")]
+    [InlineData("""{ "type": "string", "format": "byte", "contentEncoding": "base64url" }""", "SerializePrimitive", "new Yardarm.Sdk.Serialization.Literals.LiteralSchemaFormat(\"byte\", \"base64url\")")]
+    [InlineData("""{ "type": "string", "contentEncoding": "base64" }""", "SerializePrimitive", "null")]
+    [InlineData("""{ "type": "array", "items": { "type": "string", "contentEncoding": "base64url" } }""", "SerializeList", "new Yardarm.Sdk.Serialization.Literals.LiteralSchemaFormat(null, \"base64url\")")]
     [InlineData("""{ "type": "array", "items": { "$ref": "#/components/schemas/Date" } }""", "SerializeList", "\"date\"")]
     [InlineData("""{ "$ref": "#/components/schemas/DateList" }""", "SerializeList", "\"date\"")]
     [InlineData("""{ "type": "array", "format": "ignored", "items": { "type": "string" } }""", "SerializeList", "null")]

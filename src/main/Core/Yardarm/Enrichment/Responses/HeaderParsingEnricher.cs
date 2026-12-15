@@ -6,6 +6,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.OpenApi;
 using Yardarm.Helpers;
 using Yardarm.Names;
+using Yardarm.Serialization;
 using Yardarm.Spec;
 using static Microsoft.CodeAnalysis.CSharp.SyntaxFactory;
 
@@ -92,7 +93,7 @@ namespace Yardarm.Enrichment.Responses
                         ArgumentList(SeparatedList(new []
                         {
                             Argument(valuesName),
-                            Argument(SyntaxHelpers.StringLiteral(itemSchemaElement.Element.Format))
+                            Argument(LiteralSchemaFormatGenerator.Generate(_serializationNamespace, itemSchemaElement.Element))
                         })));
                 }
                 else
@@ -105,7 +106,7 @@ namespace Yardarm.Enrichment.Responses
                                 .AddTypeArgumentListArguments(typeName)),
                         ArgumentList(SeparatedList(new [] {
                             Argument(valuesName),
-                            Argument(SyntaxHelpers.StringLiteral(schemaElement.Element.Format))
+                            Argument(LiteralSchemaFormatGenerator.Generate(_serializationNamespace, schemaElement.Element))
                         })));
                 }
 

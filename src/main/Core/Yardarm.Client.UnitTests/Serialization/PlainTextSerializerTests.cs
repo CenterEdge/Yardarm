@@ -111,6 +111,68 @@ namespace Yardarm.Client.UnitTests.Serialization
         }
 
         [Fact]
+        public async Task Serialize_ByteArrayBase64Url_WritesBase64Url()
+        {
+            // Act
+
+            HttpContent result = new PlainTextSerializer().Serialize<object>(new byte[] { 0xFB, 0xFF, 0xBF, 0x01 },
+                "text/plain", new PlainTextSerializationData { ContentEncoding = "base64url" });
+
+            // Assert
+
+            (await result.ReadAsStringAsync()).Should().Be("-_-_AQ");
+        }
+
+        [Fact]
+        public async Task Serialize_ByteArrayOtherContentEncoding_WritesStandardBase64()
+        {
+            // Act
+
+            HttpContent result = new PlainTextSerializer().Serialize(s_bytes, "text/plain",
+                new PlainTextSerializationData { ContentEncoding = "base64" });
+
+            // Assert
+
+            (await result.ReadAsStringAsync()).Should().Be("+/+/");
+        }
+
+        [Theory]
+        [InlineData("-_-_AQ")]
+        [InlineData("-_-_AQ==")]
+        public async Task Deserialize_Base64Url_ReturnsByteArray(string text)
+        {
+            // Arrange
+
+            var content = new StringContent(text, Encoding.UTF8, "text/plain");
+
+            // Act
+
+            byte[] result = await new PlainTextSerializer().DeserializeAsync<byte[]>(content,
+                new PlainTextSerializationData { ContentEncoding = "base64url" });
+
+            // Assert
+
+            result.Should().Equal(0xFB, 0xFF, 0xBF, 0x01);
+        }
+
+        [Fact]
+        public async Task Deserialize_Base64UrlString_ReturnsText()
+        {
+            // Arrange
+
+            var content = new StringContent("-_-_AQ", Encoding.UTF8, "text/plain");
+
+            // Act
+
+            string result = await new PlainTextSerializer().DeserializeAsync<string>(content,
+                new PlainTextSerializationData { ContentEncoding = "base64url" });
+
+            // Assert
+
+            result.Should().Be("-_-_AQ");
+        }
+
+        [Fact]
         public async Task Deserialize_String_ReturnsText()
         {
             // Arrange

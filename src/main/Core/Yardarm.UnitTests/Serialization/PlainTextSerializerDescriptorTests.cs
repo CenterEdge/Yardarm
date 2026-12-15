@@ -21,6 +21,7 @@ public class PlainTextSerializerDescriptorTests
     [Theory]
     [InlineData("""{ "type": "string" }""")]
     [InlineData("""{ "type": "string", "contentEncoding": "base64" }""")]
+    [InlineData("""{ "type": "string", "contentEncoding": "base64url" }""")]
     [InlineData("""{ "type": "string", "format": "binary" }""")]
     [InlineData("""{ "type": "string", "format": "date-time" }""")]
     [InlineData("""{ "type": "string", "format": "date" }""")]
@@ -102,7 +103,11 @@ public class PlainTextSerializerDescriptorTests
     [InlineData("""{ "type": ["string", "null"], "format": "date" }""", "date")]
     [InlineData("""{ "oneOf": [{ "type": "string", "format": "full-date" }, { "type": "null" }] }""", "full-date")]
     [InlineData("""{ "type": "integer", "format": "int64" }""", "int64")]
-    public void GenerateSerializationData_TextPlainWithFormat_CreatesData(string schemaJson, string format)
+    [InlineData("""{ "type": "string", "contentEncoding": "base64url" }""", null, "base64url")]
+    [InlineData("""{ "type": ["string", "null"], "contentEncoding": "base64url" }""", null, "base64url")]
+    [InlineData("""{ "type": "string", "format": "byte", "contentEncoding": "base64url" }""", "byte", "base64url")]
+    public void GenerateSerializationData_TextPlainWithFormat_CreatesData(string schemaJson, string? format,
+        string? contentEncoding = null)
     {
         // Arrange
 
@@ -121,12 +126,19 @@ public class PlainTextSerializerDescriptorTests
         creation.Type.ToString().Should().EndWith(".Serialization.PlainTextSerializationData");
         creation.ArgumentList.Should().BeNull();
         creation.Initializer.Should().NotBeNull();
-        creation.Initializer!.Expressions.Should().ContainSingle()
-            .Which.NormalizeWhitespace().ToString().Should().Be($"Format = \"{format}\"");
+        string[] expected =
+        [
+            .. format is null ? [] : new[] { $"Format = \"{format}\"" },
+            .. contentEncoding is null ? [] : new[] { $"ContentEncoding = \"{contentEncoding}\"" }
+        ];
+        creation.Initializer!.Expressions.Select(p => p.NormalizeWhitespace().ToString())
+            .Should().Equal(expected);
     }
 
     [Theory]
     [InlineData("text/plain", """{ "type": "string" }""")]
+    [InlineData("text/plain", """{ "type": "string", "contentEncoding": "base64" }""")]
+    [InlineData("text/plain", """{ "type": "string", "contentEncoding": "base64url", "enum": ["YQ"] }""")]
     [InlineData("text/plain", """{ "type": "object", "properties": { "a": { "type": "string", "format": "date" } } }""")]
     [InlineData("application/json", """{ "type": "string", "format": "date" }""")]
     public void GenerateSerializationData_NotPlainTextOrNoFormat_ReturnsNull(string mediaType, string schemaJson)

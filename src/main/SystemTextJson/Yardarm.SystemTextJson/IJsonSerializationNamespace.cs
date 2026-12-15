@@ -1,10 +1,12 @@
 ﻿using Microsoft.CodeAnalysis.CSharp.Syntax;
+using static Microsoft.CodeAnalysis.CSharp.SyntaxFactory;
 
 namespace Yardarm.SystemTextJson;
 
 public interface IJsonSerializationNamespace
 {
     NameSyntax Name { get; }
+    NameSyntax JsonBase64UrlConverter => QualifiedName(Name, IdentifierName("JsonBase64UrlConverter"));
     NameSyntax JsonDateConverter { get; }
     NameSyntax JsonTypeSerializer { get; }
     NameSyntax JsonLinesTypeSerializer { get; }

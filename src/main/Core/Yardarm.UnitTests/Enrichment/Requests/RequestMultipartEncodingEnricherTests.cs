@@ -17,7 +17,7 @@ public class RequestMultipartEncodingEnricherTests
     [InlineData("""{ "type": "string", "contentEncoding": "base64", "contentMediaType": "image/png" }""", "application/octet-stream")]
     [InlineData("""{ "contentMediaType": "image/png" }""", "application/octet-stream")]
     [InlineData("""{ "type": "string", "contentMediaType": "image/png" }""", "text/plain")]
-    // Generated as string, which can only be sent as text
+    // MIME has no base64url Content-Transfer-Encoding, so base64url parts are sent as text
     [InlineData("""{ "type": "string", "contentEncoding": "base64url" }""", "text/plain")]
     [InlineData("""{ "type": "string", "contentEncoding": "base64", "enum": ["YQ==", "Yg=="] }""", "text/plain")]
     [InlineData("""{ "type": "string", "contentEncoding": "base64", "x-extensible-enum": ["YQ=="] }""", "text/plain")]

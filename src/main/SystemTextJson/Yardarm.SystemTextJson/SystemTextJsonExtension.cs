@@ -26,6 +26,7 @@ public class SystemTextJsonExtension(YardarmGenerationSettings settings) : Yarda
             .AddOpenApiSyntaxNodeEnricher<JsonAdditionalPropertiesEnricher>()
             .AddOpenApiSyntaxNodeEnricher<JsonOptionalPropertyEnricher>()
             .AddOpenApiSyntaxNodeEnricher<JsonDateOnlyPropertyEnricher>()
+            .AddOpenApiSyntaxNodeEnricher<JsonBase64UrlPropertyEnricher>()
             .AddOpenApiSyntaxNodeEnricher<JsonDiscriminatedUnionEnricher>()
             .AddOpenApiSyntaxNodeEnricher<JsonExtensibleEnumEnricher>()
             .AddSingleton<IDependencyGenerator, JsonDependencyGenerator>()

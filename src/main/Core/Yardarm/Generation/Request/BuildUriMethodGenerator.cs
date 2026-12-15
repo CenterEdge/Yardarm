@@ -8,6 +8,7 @@ using Microsoft.OpenApi;
 using Yardarm.Generation.Schema;
 using Yardarm.Helpers;
 using Yardarm.Names;
+using Yardarm.Serialization;
 using Yardarm.Spec;
 using Yardarm.Spec.Path;
 using static Microsoft.CodeAnalysis.CSharp.SyntaxFactory;
@@ -79,7 +80,7 @@ public class BuildUriMethodGenerator(
                         Argument(IdentifierName(propertyNameFormatter.Format(pathSegment.Value))),
                         Argument(GetStyleExpression(parameter)),
                         Argument(GetExplodeExpression(parameter)),
-                        Argument(SyntaxHelpers.StringLiteral(parameter.Schema?.Items?.Format))
+                        Argument(LiteralSchemaFormatGenerator.Generate(SerializationNamespace, parameter.Schema?.Items))
                     ]))));
             }
             else
@@ -92,7 +93,7 @@ public class BuildUriMethodGenerator(
                         Argument(SyntaxHelpers.StringLiteral(pathSegment.Value)),
                         Argument(IdentifierName(propertyNameFormatter.Format(pathSegment.Value))),
                         Argument(GetStyleExpression(parameter)),
-                        Argument(SyntaxHelpers.StringLiteral(parameter?.Schema?.Format))
+                        Argument(LiteralSchemaFormatGenerator.Generate(SerializationNamespace, parameter?.Schema))
                     ]))));
             }
         };
@@ -100,7 +101,8 @@ public class BuildUriMethodGenerator(
 
     private static Func<PathSegment, InterpolationSyntax> CreateModernParameterInterpolationBuilder(
         Dictionary<string, IOpenApiParameter> allParameters,
-        INameFormatter propertyNameFormatter)
+        INameFormatter propertyNameFormatter,
+        Func<PathSegment, InterpolationSyntax> legacyBuilder)
     {
         // Uses more performant string interpolation, passing explode, style, and name via the
         // alignment and format values. See PathSegmentInterpolatedStringHandler for details.
@@ -108,6 +110,15 @@ public class BuildUriMethodGenerator(
         return pathSegment =>
         {
             allParameters.TryGetValue(pathSegment.Value, out var parameter);
+
+            // The interpolation format can only pass the schema format, not a content encoding such as base64url,
+            // so those parameters are serialized by PathSegmentSerializer and appended as strings
+            if (LiteralSchemaFormatGenerator.GetContentEncoding(parameter?.Schema?.IsType(JsonSchemaType.Array) == true
+                    ? parameter.Schema.Items
+                    : parameter?.Schema) is not null)
+            {
+                return legacyBuilder(pathSegment);
+            }
 
             int alignment = 0;
             string? format = null;
@@ -169,7 +180,8 @@ public class BuildUriMethodGenerator(
         else if (Context.CurrentTargetFramework.Version.Major >= 6)
         {
             pathExpression = parsedPath.ToInterpolatedStringExpression(
-                CreateModernParameterInterpolationBuilder(allParameters, propertyNameFormatter));
+                CreateModernParameterInterpolationBuilder(allParameters, propertyNameFormatter,
+                    CreateLegacyParameterInterpolationBuilder(allParameters, propertyNameFormatter)));
 
             // Yield a 256 character stackalloc for an initial buffer
             yield return LocalDeclarationStatement(VariableDeclaration(
@@ -245,7 +257,7 @@ public class BuildUriMethodGenerator(
                             Argument(LiteralExpression(queryParameter.Explode ? SyntaxKind.TrueLiteralExpression: SyntaxKind.FalseLiteralExpression)),
                             Argument(GetQueryDelimiterExpression(queryParameter)),
                             Argument(LiteralExpression(queryParameter.AllowReserved ? SyntaxKind.TrueLiteralExpression: SyntaxKind.FalseLiteralExpression)),
-                            Argument(SyntaxHelpers.StringLiteral(queryParameter.Schema?.Items?.Format))
+                            Argument(LiteralSchemaFormatGenerator.Generate(SerializationNamespace, queryParameter.Schema?.Items))
                         ]))));
                 }
                 else
@@ -259,7 +271,7 @@ public class BuildUriMethodGenerator(
                             Argument(SyntaxHelpers.StringLiteral(Uri.EscapeDataString(queryParameter.Name!))),
                             Argument(IdentifierName(propertyNameFormatter.Format(queryParameter.Name!))),
                             Argument(LiteralExpression(queryParameter.AllowReserved ? SyntaxKind.TrueLiteralExpression: SyntaxKind.FalseLiteralExpression)),
-                            Argument(SyntaxHelpers.StringLiteral(queryParameter.Schema?.Format))
+                            Argument(LiteralSchemaFormatGenerator.Generate(SerializationNamespace, queryParameter.Schema))
                         ]))));
                 }
             }
@@ -308,7 +320,7 @@ public class BuildUriMethodGenerator(
         ITypeGenerator schemaGenerator = Context.TypeGeneratorRegistry.Get(schema);
 
         ExpressionSyntax properties;
-        string? format = null;
+        ExpressionSyntax format = SyntaxHelpers.StringLiteral(null);
         if (schemaGenerator is DictionarySchemaGenerator)
         {
             IOpenApiSchema valueSchema = schema.GetAdditionalPropertiesOrDefault().Element;
@@ -318,7 +330,7 @@ public class BuildUriMethodGenerator(
             }
 
             properties = parameterValue;
-            format = valueSchema.Format;
+            format = LiteralSchemaFormatGenerator.Generate(SerializationNamespace, valueSchema);
         }
         else if (schemaGenerator is ObjectSchemaGenerator and not AllOfSchemaGenerator
                  && schemaGenerator.TypeInfo.Name is QualifiedNameSyntax { Right.Identifier.ValueText: var ownerName })
@@ -361,7 +373,7 @@ public class BuildUriMethodGenerator(
                                         Argument(MemberAccessExpression(SyntaxKind.SimpleMemberAccessExpression,
                                             parameterValue,
                                             IdentifierName(ObjectSchemaGenerator.GetPropertyName(Context, property.Key, ownerName)))),
-                                        Argument(SyntaxHelpers.StringLiteral(property.Element.Format))
+                                        Argument(LiteralSchemaFormatGenerator.Generate(SerializationNamespace, property.Element))
                                     ])))))))));
 
             if (additionalPropertiesSchema is not null)
@@ -378,7 +390,7 @@ public class BuildUriMethodGenerator(
                             parameterValue,
                             IdentifierName(Context.NameFormatterSelector.GetFormatter(NameKind.Property)
                                 .Format("AdditionalProperties")))),
-                        Argument(SyntaxHelpers.StringLiteral(additionalPropertiesSchema.Format))
+                        Argument(LiteralSchemaFormatGenerator.Generate(SerializationNamespace, additionalPropertiesSchema))
                     ])));
             }
 
@@ -403,7 +415,7 @@ public class BuildUriMethodGenerator(
                 Argument(LiteralExpression(explode ? SyntaxKind.TrueLiteralExpression : SyntaxKind.FalseLiteralExpression)),
                 Argument(GetQueryDelimiterExpression(parameter)),
                 Argument(LiteralExpression(parameter.AllowReserved ? SyntaxKind.TrueLiteralExpression : SyntaxKind.FalseLiteralExpression)),
-                Argument(SyntaxHelpers.StringLiteral(format))
+                Argument(format)
             ]))));
     }
 

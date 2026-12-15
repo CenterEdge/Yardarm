@@ -963,6 +963,89 @@ namespace Yardarm.Client.UnitTests.Serialization
             result.Should().Be("/files/");
         }
 
+        // base64url uses the URL-safe alphabet with no padding, so it needs no escaping
+
+        [Theory]
+        [InlineData(nameof(PathSegmentStyle.Simple), "_w")]
+        [InlineData(nameof(PathSegmentStyle.Label), "._w")]
+        [InlineData(nameof(PathSegmentStyle.Matrix), ";id=_w")]
+        public void Serialize_ByteArrayBase64Url_ReturnsBase64Url(string style, string expected)
+        {
+            // Act
+
+            string result = PathSegmentSerializer.Serialize("id", s_bytes, Enum.Parse<PathSegmentStyle>(style), new LiteralSchemaFormat(null, "base64url"));
+
+            // Assert
+
+            result.Should().Be(expected);
+        }
+
+        // A null list writes only the style prefix, matching PathSegmentInterpolatedStringHandler
+        [Theory]
+        [InlineData(nameof(PathSegmentStyle.Simple), false, "")]
+        [InlineData(nameof(PathSegmentStyle.Label), false, ".")]
+        [InlineData(nameof(PathSegmentStyle.Matrix), false, ";id=")]
+        [InlineData(nameof(PathSegmentStyle.Matrix), true, ";id=")]
+        public void SerializeList_NullByteArrays_ReturnsStylePrefix(string style, bool explode, string expected)
+        {
+            // Act
+
+            string result = PathSegmentSerializer.SerializeList<byte[]>("id", null, Enum.Parse<PathSegmentStyle>(style), explode, new LiteralSchemaFormat(null, "base64url"));
+
+            // Assert
+
+            result.Should().Be(expected);
+        }
+
+        [Fact]
+        public void SerializeList_ByteArraysBase64Url_ReturnsBase64Url()
+        {
+            // Arrange
+
+            List<byte[]> values = [s_bytes, [0x01]];
+
+            // Act
+
+            string result = PathSegmentSerializer.SerializeList("id", values, PathSegmentStyle.Matrix, true, new LiteralSchemaFormat(null, "base64url"));
+
+            // Assert
+
+            result.Should().Be(";id=_w;id=AQ");
+        }
+
+        // Interpolation holes only pass a schema format, so generated code serializes values with a content encoding
+        // using PathSegmentSerializer and appends them as strings
+
+        [Fact]
+        public void Build_ByteArrayBase64UrlSerializedValue_ReturnsBase64Url()
+        {
+            // Arrange
+
+            List<byte[]> values = [s_bytes, [0x01]];
+
+            // Act
+
+            var result = PathSegmentSerializer.Build(
+                $"/files/{PathSegmentSerializer.Serialize("id", s_bytes, PathSegmentStyle.Simple, new LiteralSchemaFormat(null, "base64url"))}" +
+                $"/{PathSegmentSerializer.SerializeList("id", values, PathSegmentStyle.Matrix, true, new LiteralSchemaFormat(null, "base64url"))}");
+
+            // Assert
+
+            result.Should().Be("/files/_w/;id=_w;id=AQ");
+        }
+
+        [Fact]
+        public void Build_ByteArrayBase64UrlFormat_FormatIsNotContentEncoding()
+        {
+            // Act
+
+            var result = PathSegmentSerializer.Build($"/files/{s_bytes:base64url}");
+
+            // Assert
+
+            result.Should().Be("/files/%2Fw%3D%3D");
+        }
+
         #endregion
 
         #region LiteralSchemaFormat

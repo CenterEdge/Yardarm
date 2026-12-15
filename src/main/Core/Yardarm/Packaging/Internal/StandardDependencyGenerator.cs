@@ -58,6 +58,8 @@ namespace Yardarm.Packaging.Internal
                     }
                 };
 
+                yield return Base64UrlDependency;
+
                 yield return new LibraryDependency
                 {
                     LibraryRange = new LibraryRange
@@ -81,7 +83,23 @@ namespace Yardarm.Packaging.Internal
                         VersionRange = VersionRange.Parse("10.0.10")
                     }
                 };
+
+                if (targetFramework.Version.Major < 9)
+                {
+                    yield return Base64UrlDependency;
+                }
             }
         }
+
+        // Supplies System.Buffers.Text.Base64Url, which is built into .NET 9 and later, for base64url byte[] values
+        private static LibraryDependency Base64UrlDependency => new()
+        {
+            LibraryRange = new LibraryRange
+            {
+                Name = "Microsoft.Bcl.Memory",
+                TypeConstraint = LibraryDependencyTarget.Package,
+                VersionRange = VersionRange.Parse("10.0.10")
+            }
+        };
     }
 }

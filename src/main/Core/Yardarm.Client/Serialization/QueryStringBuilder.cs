@@ -205,6 +205,7 @@ internal ref struct QueryStringBuilder(string uri)
             DateTime dateTime => LiteralSerializer.Serialize(dateTime, format),
             DateTimeOffset dateTimeOffset => LiteralSerializer.Serialize(dateTimeOffset, format),
             TimeSpan timeSpan => LiteralSerializer.Serialize(timeSpan, format),
+            byte[] bytes => LiteralSerializer.Serialize(bytes, format),
 #if NET6_0_OR_GREATER
             DateOnly dateOnly => LiteralSerializer.Serialize(dateOnly, format),
             TimeOnly timeOnly => LiteralSerializer.Serialize(timeOnly, format),

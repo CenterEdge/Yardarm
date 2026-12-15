@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Buffers.Text;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Text;
@@ -42,6 +43,14 @@ internal sealed class MultipartPropertyInfo<T, TProperty> : MultipartPropertyInf
             var content = new ByteArrayContent(Encoding.ASCII.GetBytes(Convert.ToBase64String(bytes)));
             content.Headers.ContentType = MediaTypeHeaderValue.Parse(mediaType);
             content.Headers.TryAddWithoutValidation("Content-Transfer-Encoding", "base64");
+            return content;
+        }
+
+        // MIME has no base64url Content-Transfer-Encoding, so the part is sent as base64url text with no header
+        if (property is byte[] urlBytes && Base64UrlEncoding.IsBase64Url(ContentEncoding))
+        {
+            var content = new ByteArrayContent(Encoding.ASCII.GetBytes(Base64Url.EncodeToString(urlBytes)));
+            content.Headers.ContentType = MediaTypeHeaderValue.Parse(mediaType);
             return content;
         }
 

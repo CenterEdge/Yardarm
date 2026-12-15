@@ -9,6 +9,7 @@ namespace Yardarm.SystemTextJson.Internal;
 internal class JsonSerializationNamespace : IKnownNamespace, IJsonSerializationNamespace
 {
     public NameSyntax Name { get; }
+    public NameSyntax JsonBase64UrlConverter { get; }
     public NameSyntax JsonDateConverter { get; }
     public NameSyntax JsonTypeSerializer { get; }
     public NameSyntax JsonLinesTypeSerializer { get; }
@@ -22,6 +23,10 @@ internal class JsonSerializationNamespace : IKnownNamespace, IJsonSerializationN
         Name = QualifiedName(
             serializationNamespace.Name,
             IdentifierName("Json"));
+
+        JsonBase64UrlConverter = QualifiedName(
+            Name,
+            IdentifierName("JsonBase64UrlConverter"));
 
         JsonDateConverter = QualifiedName(
             Name,

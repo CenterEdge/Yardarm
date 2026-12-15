@@ -135,6 +135,95 @@
         }
       }
     },
+    "/files/by-token/{token}": {
+      "get": {
+        "operationId": "getFileByToken",
+        "tags": [
+          "Files"
+        ],
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "contentEncoding": "base64url"
+            }
+          },
+          {
+            "name": "signatures",
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "contentEncoding": "base64url"
+              }
+            }
+          },
+          {
+            "name": "X-Nonce",
+            "in": "header",
+            "schema": {
+              "type": "string",
+              "contentEncoding": "base64url"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {
+              "X-Next-Token": {
+                "schema": {
+                  "type": "string",
+                  "contentEncoding": "base64url"
+                }
+              }
+            },
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "contentMediaType": "application/octet-stream"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/files/signatures": {
+      "post": {
+        "operationId": "signFile",
+        "tags": [
+          "Files"
+        ],
+        "requestBody": {
+          "content": {
+            "text/plain": {
+              "schema": {
+                "type": "string",
+                "contentEncoding": "base64url"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string",
+                  "contentEncoding": "base64url"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/files/notes": {
       "post": {
         "operationId": "addFileNote",
@@ -255,6 +344,10 @@
                   "thumbnail": {
                     "type": "string",
                     "contentEncoding": "base64"
+                  },
+                  "signature": {
+                    "type": "string",
+                    "contentEncoding": "base64url"
                   }
                 }
               }

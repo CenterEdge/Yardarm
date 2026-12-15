@@ -23,23 +23,36 @@ internal static class PathSegmentSerializer
             _ => throw new InvalidEnumArgumentException(nameof(style), (int)style, typeof(PathSegmentStyle))
         };
 
-    public static string SerializeList<T>(string name, IEnumerable<T> values, PathSegmentStyle style = PathSegmentStyle.Simple, bool explode = false, string? format = null) =>
+    public static string SerializeList<T>(string name, IEnumerable<T>? values, PathSegmentStyle style = PathSegmentStyle.Simple, bool explode = false, string? format = null) =>
         SerializeList(name, values, style, explode, new LiteralSchemaFormat(format));
 
-    public static string SerializeList<T>(string name, IEnumerable<T> values, PathSegmentStyle style, bool explode, in LiteralSchemaFormat format)
+    public static string SerializeList<T>(string name, IEnumerable<T>? values, PathSegmentStyle style, bool explode, in LiteralSchemaFormat format)
     {
+        // A null list is written like an empty one, with only the style prefix, as PathSegmentInterpolatedStringHandler does
+        values ??= [];
+
         if (values is IEnumerable<byte[]?> byteArrays)
         {
             // Lambdas can't capture in parameters
             LiteralSchemaFormat schemaFormat = format;
 
-            // The values are already serialized, so they're joined without a format
-            return SerializeListCore(name, byteArrays.Select(p => p is null ? "" : SerializeBytes(p, in schemaFormat)),
-                style, explode, format: default);
+            // The values are already serialized and escaped, so they're joined as they are rather than passed
+            // through the string literal converter again
+            return JoinSerialized(name, byteArrays.Select(p => p is null ? "" : SerializeBytes(p, in schemaFormat)),
+                style, explode);
         }
 
         return SerializeListCore(name, values, style, explode, in format);
     }
+
+    private static string JoinSerialized(string name, IEnumerable<string> values, PathSegmentStyle style, bool explode) =>
+        style switch
+        {
+            PathSegmentStyle.Simple => string.Join(",", values),
+            PathSegmentStyle.Label => "." + string.Join(".", values),
+            PathSegmentStyle.Matrix => $";{name}={string.Join(explode ? $";{name}=" : ",", values)}",
+            _ => throw new InvalidEnumArgumentException(nameof(style), (int)style, typeof(PathSegmentStyle))
+        };
 
     private static string SerializeListCore<T>(string name, IEnumerable<T> values, PathSegmentStyle style, bool explode, in LiteralSchemaFormat format) =>
         style switch
@@ -116,8 +129,10 @@ internal static class PathSegmentSerializer
             ? SerializeBytes(bytes, in format)
             : LiteralSerializer.Serialize(value, format);
 
-    // Standard base64 may contain '/', '+' and '=', so byte[] values are escaped to stay within one path segment.
-    // They go through the literal converter so it receives the schema format and content encoding.
+    // byte[] values go through the literal converter so it receives the schema format and content encoding.
+    // Standard base64 may contain '/', '+' and '=', so the output is escaped to stay within one path segment. The
+    // output is always escaped, even for base64url, because a custom converter may not use the URL-safe alphabet.
+    // Escaping leaves base64url unchanged.
     private static string SerializeBytes(byte[] value, in LiteralSchemaFormat format) =>
         Uri.EscapeDataString(LiteralSerializer.Serialize(value, in format));
 

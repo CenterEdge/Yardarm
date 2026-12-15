@@ -28,7 +28,7 @@ public class PlainTextSerializer : ITypeSerializer
         }
 
         // Scalars use the same literal formatting as parameters, so enums are sent as their wire values, the schema
-        // format, such as date, is applied, and byte[] is sent as base64.
+        // format, such as date, is applied, and byte[] is sent as base64 or, for contentEncoding: base64url, base64url.
         // Check the runtime type of byte[] because LiteralSerializer finds converters by T, which may be object.
         LiteralSchemaFormat schemaFormat = GetSchemaFormat(serializationData);
         string text = value is byte[] bytes

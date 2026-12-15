@@ -8,6 +8,7 @@ namespace Yardarm.NewtonsoftJson.Internal;
 internal class JsonSerializationNamespace : IKnownNamespace, IJsonSerializationNamespace
 {
     public NameSyntax Name { get; }
+    public NameSyntax Base64UrlConverter { get; }
     public NameSyntax DiscriminatorConverter { get; }
     public NameSyntax DynamicAdditionalPropertiesDictionary { get; }
     public NameSyntax JsonTypeSerializer { get; }
@@ -21,6 +22,10 @@ internal class JsonSerializationNamespace : IKnownNamespace, IJsonSerializationN
         Name = QualifiedName(
             serializationNamespace.Name,
             IdentifierName("Json"));
+
+        Base64UrlConverter = QualifiedName(
+            Name,
+            IdentifierName("Base64UrlConverter"));
 
         DiscriminatorConverter = QualifiedName(
             Name,

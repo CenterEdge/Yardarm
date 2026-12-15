@@ -980,6 +980,23 @@ namespace Yardarm.Client.UnitTests.Serialization
             result.Should().Be(expected);
         }
 
+        // A null list writes only the style prefix, matching PathSegmentInterpolatedStringHandler
+        [Theory]
+        [InlineData(nameof(PathSegmentStyle.Simple), false, "")]
+        [InlineData(nameof(PathSegmentStyle.Label), false, ".")]
+        [InlineData(nameof(PathSegmentStyle.Matrix), false, ";id=")]
+        [InlineData(nameof(PathSegmentStyle.Matrix), true, ";id=")]
+        public void SerializeList_NullByteArrays_ReturnsStylePrefix(string style, bool explode, string expected)
+        {
+            // Act
+
+            string result = PathSegmentSerializer.SerializeList<byte[]>("id", null, Enum.Parse<PathSegmentStyle>(style), explode, new LiteralSchemaFormat(null, "base64url"));
+
+            // Assert
+
+            result.Should().Be(expected);
+        }
+
         [Fact]
         public void SerializeList_ByteArraysBase64Url_ReturnsBase64Url()
         {

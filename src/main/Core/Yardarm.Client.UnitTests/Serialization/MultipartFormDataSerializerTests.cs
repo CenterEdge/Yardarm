@@ -56,6 +56,31 @@ namespace Yardarm.Client.UnitTests.Serialization
             part.Headers.Contains("Content-Transfer-Encoding").Should().BeFalse();
         }
 
+        [Theory]
+        [InlineData("application/json")]
+        [InlineData("application/problem+json")]
+        public async Task Serialize_Base64UrlContentEncodingJsonPart_SendsJsonString(string mediaType)
+        {
+            // Arrange
+
+            var data = new MultipartFormDataSerializationData<Body>(
+                MultipartPropertyInfo<Body>.CreateWithContentEncoding(
+                    p => p.Data, _ => null, "data", "base64url", mediaType));
+
+            var serializer = new MultipartFormDataSerializer(TypeSerializerRegistry.CreateDefaultRegistry());
+
+            // Act
+
+            HttpContent result = serializer.Serialize(new Body { Data = [0xFB, 0xFF, 0xBF, 0x01] }, "multipart/form-data", data);
+
+            // Assert
+
+            HttpContent part = ((MultipartFormDataContent)result).Single();
+            (await part.ReadAsStringAsync()).Should().Be("\"-_-_AQ\"");
+            part.Headers.ContentType!.MediaType.Should().Be(mediaType);
+            part.Headers.Contains("Content-Transfer-Encoding").Should().BeFalse();
+        }
+
         [Fact]
         public async Task Serialize_NoContentEncoding_SendsRawBytes()
         {

@@ -49,11 +49,23 @@ internal sealed class MultipartPropertyInfo<T, TProperty> : MultipartPropertyInf
         // MIME has no base64url Content-Transfer-Encoding, so the part is sent as base64url text with no header
         if (property is byte[] urlBytes && Base64UrlEncoding.IsBase64Url(ContentEncoding))
         {
-            var content = new ByteArrayContent(Encoding.ASCII.GetBytes(Base64Url.EncodeToString(urlBytes)));
-            content.Headers.ContentType = MediaTypeHeaderValue.Parse(mediaType);
+            var contentType = MediaTypeHeaderValue.Parse(mediaType);
+
+            // A JSON part holds the text as a JSON string. The base64url alphabet never needs escaping in JSON.
+            string text = IsJsonMediaType(contentType.MediaType)
+                ? $"\"{Base64Url.EncodeToString(urlBytes)}\""
+                : Base64Url.EncodeToString(urlBytes);
+
+            var content = new ByteArrayContent(Encoding.ASCII.GetBytes(text));
+            content.Headers.ContentType = contentType;
             return content;
         }
 
         return typeSerializerRegistry.Serialize(property, mediaType);
     }
+
+    private static bool IsJsonMediaType(string? mediaType) =>
+        mediaType is not null
+        && (string.Equals(mediaType, "application/json", StringComparison.OrdinalIgnoreCase)
+            || mediaType.EndsWith("+json", StringComparison.OrdinalIgnoreCase));
 }

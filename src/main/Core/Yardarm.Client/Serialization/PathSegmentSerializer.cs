@@ -23,11 +23,14 @@ internal static class PathSegmentSerializer
             _ => throw new InvalidEnumArgumentException(nameof(style), (int)style, typeof(PathSegmentStyle))
         };
 
-    public static string SerializeList<T>(string name, IEnumerable<T> values, PathSegmentStyle style = PathSegmentStyle.Simple, bool explode = false, string? format = null) =>
+    public static string SerializeList<T>(string name, IEnumerable<T>? values, PathSegmentStyle style = PathSegmentStyle.Simple, bool explode = false, string? format = null) =>
         SerializeList(name, values, style, explode, new LiteralSchemaFormat(format));
 
-    public static string SerializeList<T>(string name, IEnumerable<T> values, PathSegmentStyle style, bool explode, in LiteralSchemaFormat format)
+    public static string SerializeList<T>(string name, IEnumerable<T>? values, PathSegmentStyle style, bool explode, in LiteralSchemaFormat format)
     {
+        // A null list is written like an empty one, with only the style prefix, as PathSegmentInterpolatedStringHandler does
+        values ??= [];
+
         if (values is IEnumerable<byte[]?> byteArrays)
         {
             // Lambdas can't capture in parameters

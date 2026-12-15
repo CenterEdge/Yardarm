@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using FluentAssertions;
 using RootNamespace.Serialization;
+using RootNamespace.Serialization.Literals;
 using Xunit;
 
 namespace Yardarm.Client.UnitTests.Serialization
@@ -338,6 +339,89 @@ namespace Yardarm.Client.UnitTests.Serialization
             // Assert
 
             result.Should().Equal("abc", "3", "2026-12-11");
+        }
+
+        [Fact]
+        public void DeserializeList_CommaSeparatedIntegers_SplitsItems()
+        {
+            // Act
+
+            List<int> result = HeaderSerializer.DeserializeList<int>(
+                ["1,2"]);
+
+            // Assert
+
+            result.Should().Equal(1, 2);
+        }
+
+        [Fact]
+        public void DeserializeList_MixedHeadersAndCommaSeparatedValues_SplitsItems()
+        {
+            // Act
+
+            List<string> result = HeaderSerializer.DeserializeList<string>(
+                ["abc,def", "ghi"]);
+
+            // Assert
+
+            result.Should().Equal("abc", "def", "ghi");
+        }
+
+        [Fact]
+        public void DeserializeList_WhitespaceAndEmptyElements_TrimsAndSkips()
+        {
+            // Act
+
+            List<int> result = HeaderSerializer.DeserializeList<int>(
+                ["1, 2 ,\t3", " , ", "4,"]);
+
+            // Assert
+
+            result.Should().Equal(1, 2, 3, 4);
+        }
+
+        [Fact]
+        public void DeserializeList_EmptyValue_ReturnsEmptyList()
+        {
+            // Act
+
+            List<int> result = HeaderSerializer.DeserializeList<int>(
+                [""]);
+
+            // Assert
+
+            result.Should().BeEmpty();
+        }
+
+        [Fact]
+        public void DeserializeList_CommaSeparatedBase64Url_SplitsItems()
+        {
+            // Act
+
+            List<byte[]> result = HeaderSerializer.DeserializeList<byte[]>(
+                ["_w,AQ"], new LiteralSchemaFormat(null, Base64UrlEncoding.ContentEncoding));
+
+            // Assert
+
+            result.Should().HaveCount(2);
+            result[0].Should().Equal(0xff);
+            result[1].Should().Equal(0x01);
+        }
+
+        [Fact]
+        public void DeserializeList_SerializedList_RoundTrips()
+        {
+            // Arrange
+
+            string header = HeaderSerializer.SerializeList(new[] { 1, 2, 3 });
+
+            // Act
+
+            List<int> result = HeaderSerializer.DeserializeList<int>([header]);
+
+            // Assert
+
+            result.Should().Equal(1, 2, 3);
         }
 
         [Fact]

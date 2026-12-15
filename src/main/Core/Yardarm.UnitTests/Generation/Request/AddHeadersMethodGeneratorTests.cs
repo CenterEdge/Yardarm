@@ -187,6 +187,17 @@ public class AddHeadersMethodGeneratorTests
     }
 
     [Fact]
+    public void Generate_BinaryEnumWithoutSerializer_ExcludedBecauseBodyIsNotStream()
+    {
+        // A binary string with an enum generates an enum, which is deserialized rather than read as a raw Stream
+        string[] result = GenerateAccept("""
+            "200": { "description": "OK", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/BinaryEnum" } }, "text/csv": { "schema": { "$ref": "#/components/schemas/BinaryEnum" } } } }
+            """);
+
+        result.Should().Equal($"{Accept}\"application/json\", 1));");
+    }
+
+    [Fact]
     public void Generate_MultipleBinaryWithoutSerializer_FallsBackToSingleSelectedWithoutQuality()
     {
         string[] result = GenerateAccept($$"""
@@ -296,6 +307,7 @@ public class AddHeadersMethodGeneratorTests
                 "schemas": {
                   "Thing": { "type": "object", "properties": { "id": { "type": "integer" } } },
                   "Date": { "type": "string", "format": "date" },
+                  "BinaryEnum": { "type": "string", "format": "binary", "enum": ["a", "b"] },
                   "DateList": { "type": "array", "items": { "$ref": "#/components/schemas/Date" } }
                 }
               },

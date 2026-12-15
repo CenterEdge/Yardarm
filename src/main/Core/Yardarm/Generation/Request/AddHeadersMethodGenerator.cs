@@ -98,7 +98,7 @@ public class AddHeadersMethodGenerator(
         // when the preferred one is available. Lowering the quality of such media types could mitigate this.
         //
         // Binary string media types with no serializer are read as a raw Stream, so they are also accepted for a response
-        // whose body is that Stream, at UnserializedBinaryQuality. Otherwise a response offering text/csv and text/plain
+        // whose selected body is a Stream, at UnserializedBinaryQuality. Otherwise a response offering text/csv and text/plain
         // would only accept text/plain, the only one with a serializer, and a server which negotiates on Accept could no
         // longer return CSV. These are only added alongside serializer-backed media types; with none, the fallback below
         // accepts a single media type as before.
@@ -198,7 +198,7 @@ public class AddHeadersMethodGenerator(
     /// <summary>
     /// Gets the media types to accept for a single response, in spec order: those with a serializer which can read the
     /// response's body type, with their serializer quality, and binary string media types with no serializer, at
-    /// <see cref="UnserializedBinaryQuality"/>, when the body type is the same raw stream.
+    /// <see cref="UnserializedBinaryQuality"/>, when both they and the response's selected body are a raw <c>Stream</c>.
     /// </summary>
     protected virtual IEnumerable<(string Key, double Quality)> GetAcceptedMediaTypes(
         ILocatedOpenApiElement<IOpenApiResponse> response)
@@ -208,7 +208,10 @@ public class AddHeadersMethodGenerator(
             .ToDictionary(g => g.Key, g => g.Max(p => p.Quality));
 
         ILocatedOpenApiElement<IOpenApiResponse> primaryResponse = response.GetPrimaryResponse();
-        TypeSyntax? selectedBodyType = MediaTypeSelector.Select(primaryResponse)?.GetBodyType(Context.TypeGeneratorRegistry);
+        // Only a Stream body is read raw, without a serializer. A binary string schema doesn't always produce a Stream,
+        // for example one with an enum produces an enum, which must be deserialized.
+        bool readsRawStream = MediaTypeSelector.Select(primaryResponse)?.GetBodyType(Context.TypeGeneratorRegistry)
+            ?.IsEquivalentTo(WellKnownTypes.System.IO.Stream.Name) == true;
 
         foreach (ILocatedOpenApiElement<IOpenApiMediaType> mediaType in primaryResponse.GetMediaTypes())
         {
@@ -216,11 +219,10 @@ public class AddHeadersMethodGenerator(
             {
                 yield return (mediaType.Key, quality);
             }
-            else if (selectedBodyType is not null
+            else if (readsRawStream
                 && SerializerSelector.Select(mediaType) is null
                 && mediaType.Element.Schema?.GetBinaryContentKind() == BinaryContentKind.Binary
-                && mediaType.GetBodyType(Context.TypeGeneratorRegistry) is { } bodyType
-                && bodyType.IsEquivalentTo(selectedBodyType))
+                && mediaType.GetBodyType(Context.TypeGeneratorRegistry)?.IsEquivalentTo(WellKnownTypes.System.IO.Stream.Name) == true)
             {
                 yield return (mediaType.Key, UnserializedBinaryQuality);
             }

@@ -68,24 +68,49 @@ public static class HeaderSerializer
     {
         ArgumentNullException.ThrowIfNull(values);
 
-        return LiteralSerializer.DeserializeList<T>(SplitListItems(values), in format);
-    }
-
-    // Simple style header lists may arrive as one header per item, as one comma-separated
-    // header, or as a mix of both. Split each value into items, trim optional whitespace,
-    // and skip empty elements as required for HTTP list-based fields (RFC 9110 5.6.1).
-    private static IEnumerable<string> SplitListItems(IEnumerable<string> values)
-    {
+        // Simple style header lists may arrive as one header per item, as one comma-separated
+        // header, or as a mix of both. Split each value into items, trim optional whitespace,
+        // and skip empty elements as required for HTTP list-based fields (RFC 9110 5.6.1).
+        // Items are located by index and trimmed before a substring is taken, so each item
+        // allocates at most one string, and an untrimmed single-item value reuses the original.
+        List<T> result = [];
         foreach (string value in values)
         {
-            foreach (string item in value.Split(','))
+            int start = 0;
+            while (start <= value.Length)
             {
-                string trimmed = item.Trim(' ', '\t');
-                if (trimmed.Length > 0)
+                int end = value.IndexOf(',', start);
+                if (end < 0)
                 {
-                    yield return trimmed;
+                    end = value.Length;
                 }
+
+                int itemStart = start;
+                int itemEnd = end;
+                while (itemStart < itemEnd && IsWhitespace(value[itemStart]))
+                {
+                    itemStart++;
+                }
+                while (itemEnd > itemStart && IsWhitespace(value[itemEnd - 1]))
+                {
+                    itemEnd--;
+                }
+
+                if (itemEnd > itemStart)
+                {
+                    string item = itemStart == 0 && itemEnd == value.Length
+                        ? value
+                        : value.Substring(itemStart, itemEnd - itemStart);
+
+                    result.Add(LiteralSerializer.Deserialize<T>(item, in format)!);
+                }
+
+                start = end + 1;
             }
         }
+
+        return result;
     }
+
+    private static bool IsWhitespace(char c) => c is ' ' or '\t';
 }

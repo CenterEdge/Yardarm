@@ -221,6 +221,17 @@ public class AddHeadersMethodGeneratorTests
     }
 
     [Fact]
+    public void Generate_StreamResponseWithZeroQualitySerializer_ExcludesIt()
+    {
+        // application/*+json has a serializer at quality 0, which marks it as not to be requested
+        string[] result = GenerateAccept($$"""
+            "200": { "description": "OK", "content": { "application/json": { "schema": {{Binary}} }, "application/*+json": { "schema": {{Binary}} } } }
+            """);
+
+        result.Should().Equal($"{Accept}\"application/json\", 1));");
+    }
+
+    [Fact]
     public void Generate_NonBinaryWithoutSerializerInDeserializedResponse_ExcludesIt()
     {
         // The string body is deserialized by Content-Type, and text/csv has no serializer

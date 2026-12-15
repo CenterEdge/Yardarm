@@ -197,17 +197,19 @@ public class AddHeadersMethodGenerator(
 
     /// <summary>
     /// Gets the media types to accept for a single response, in spec order, with their quality. A response whose body is
-    /// a <c>Stream</c> is read raw, so it accepts all of its media types, with the serializer quality when there is one
-    /// and <see cref="StreamBodyQuality"/> otherwise. Any other response accepts only the media types with a serializer
-    /// which can read its body type.
+    /// a <c>Stream</c> is read raw, so it accepts all of its media types, with the serializer quality when there is one,
+    /// except a serializer with quality 0, and <see cref="StreamBodyQuality"/> when there is none. Any other response
+    /// accepts only the media types with a serializer which can read its body type.
     /// </summary>
     protected virtual IEnumerable<(string Key, double Quality)> GetAcceptedMediaTypes(
         ILocatedOpenApiElement<IOpenApiResponse> response)
     {
         if (responseBodyResolver.Resolve(response)?.BodyType.IsEquivalentTo(WellKnownTypes.System.IO.Stream.Name) == true)
         {
+            // A serializer with quality 0, such as application/*+json, marks a media type which shouldn't be requested
             return response.GetPrimaryResponse().GetMediaTypes()
-                .Select(p => (p.Key, SerializerSelector.Select(p)?.Quality is > 0 and var quality ? quality : StreamBodyQuality));
+                .Select(p => (p.Key, Quality: SerializerSelector.Select(p)?.Quality ?? StreamBodyQuality))
+                .Where(p => p.Quality > 0);
         }
 
         return responseBodyResolver.GetCompatibleMediaTypes(response)

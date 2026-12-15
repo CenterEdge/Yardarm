@@ -68,8 +68,9 @@ public class BuildUriMethodGenerator(
         return pathSegment =>
         {
             allParameters.TryGetValue(pathSegment.Value, out var parameter);
+            IOpenApiSchema? schema = GetValueSchema(parameter);
 
-            if (parameter?.Schema?.IsType(JsonSchemaType.Array) == true)
+            if (schema?.IsType(JsonSchemaType.Array) == true)
             {
                 return Interpolation(InvocationExpression(
                     MemberAccessExpression(SyntaxKind.SimpleMemberAccessExpression,
@@ -80,7 +81,7 @@ public class BuildUriMethodGenerator(
                         Argument(IdentifierName(propertyNameFormatter.Format(pathSegment.Value))),
                         Argument(GetStyleExpression(parameter)),
                         Argument(GetExplodeExpression(parameter)),
-                        Argument(LiteralSchemaFormatGenerator.Generate(SerializationNamespace, parameter.Schema?.Items))
+                        Argument(LiteralSchemaFormatGenerator.Generate(SerializationNamespace, schema.Items))
                     ]))));
             }
             else
@@ -93,7 +94,7 @@ public class BuildUriMethodGenerator(
                         Argument(SyntaxHelpers.StringLiteral(pathSegment.Value)),
                         Argument(IdentifierName(propertyNameFormatter.Format(pathSegment.Value))),
                         Argument(GetStyleExpression(parameter)),
-                        Argument(LiteralSchemaFormatGenerator.Generate(SerializationNamespace, parameter?.Schema))
+                        Argument(LiteralSchemaFormatGenerator.Generate(SerializationNamespace, schema))
                     ]))));
             }
         };
@@ -110,12 +111,16 @@ public class BuildUriMethodGenerator(
         return pathSegment =>
         {
             allParameters.TryGetValue(pathSegment.Value, out var parameter);
+            IOpenApiSchema? schema = GetValueSchema(parameter);
+
+            // For arrays, the format and content encoding apply to each item, so they come from the item schema
+            IOpenApiSchema? formatSchema = schema?.IsType(JsonSchemaType.Array) == true
+                ? schema.Items
+                : schema;
 
             // The interpolation format can only pass the schema format, not a content encoding such as base64url,
             // so those parameters are serialized by PathSegmentSerializer and appended as strings
-            if (LiteralSchemaFormatGenerator.GetContentEncoding(parameter?.Schema?.IsType(JsonSchemaType.Array) == true
-                    ? parameter.Schema.Items
-                    : parameter?.Schema) is not null)
+            if (LiteralSchemaFormatGenerator.GetContentEncoding(formatSchema) is not null)
             {
                 return legacyBuilder(pathSegment);
             }
@@ -125,10 +130,7 @@ public class BuildUriMethodGenerator(
 
             if (parameter is not null)
             {
-                // For arrays, the format applies to each item, so it comes from the item schema
-                format = parameter.Schema?.IsType(JsonSchemaType.Array) == true
-                    ? parameter.Schema.Items?.Format
-                    : parameter.Schema?.Format;
+                format = formatSchema?.Format;
 
                 if (parameter.Style == ParameterStyle.Label)
                 {
@@ -238,13 +240,14 @@ public class BuildUriMethodGenerator(
             foreach (ILocatedOpenApiElement<IOpenApiParameter> locatedQueryParameter in queryParameters)
             {
                 IOpenApiParameter queryParameter = locatedQueryParameter.Element;
+                IOpenApiSchema? querySchema = GetValueSchema(queryParameter);
 
                 if (TryGenerateAppendObject(locatedQueryParameter, queryStringBuilderVariableName,
                         propertyNameFormatter) is { } appendObjectStatement)
                 {
                     yield return appendObjectStatement;
                 }
-                else if (queryParameter.Schema?.IsType(JsonSchemaType.Array) == true)
+                else if (querySchema?.IsType(JsonSchemaType.Array) == true)
                 {
                     yield return ExpressionStatement(InvocationExpression(MemberAccessExpression(
                             SyntaxKind.SimpleMemberAccessExpression,
@@ -257,7 +260,7 @@ public class BuildUriMethodGenerator(
                             Argument(LiteralExpression(queryParameter.Explode ? SyntaxKind.TrueLiteralExpression: SyntaxKind.FalseLiteralExpression)),
                             Argument(GetQueryDelimiterExpression(queryParameter)),
                             Argument(LiteralExpression(queryParameter.AllowReserved ? SyntaxKind.TrueLiteralExpression: SyntaxKind.FalseLiteralExpression)),
-                            Argument(LiteralSchemaFormatGenerator.Generate(SerializationNamespace, queryParameter.Schema?.Items))
+                            Argument(LiteralSchemaFormatGenerator.Generate(SerializationNamespace, querySchema.Items))
                         ]))));
                 }
                 else
@@ -271,7 +274,7 @@ public class BuildUriMethodGenerator(
                             Argument(SyntaxHelpers.StringLiteral(Uri.EscapeDataString(queryParameter.Name!))),
                             Argument(IdentifierName(propertyNameFormatter.Format(queryParameter.Name!))),
                             Argument(LiteralExpression(queryParameter.AllowReserved ? SyntaxKind.TrueLiteralExpression: SyntaxKind.FalseLiteralExpression)),
-                            Argument(LiteralSchemaFormatGenerator.Generate(SerializationNamespace, queryParameter.Schema))
+                            Argument(LiteralSchemaFormatGenerator.Generate(SerializationNamespace, querySchema))
                         ]))));
                 }
             }
@@ -418,6 +421,16 @@ public class BuildUriMethodGenerator(
                 Argument(format)
             ]))));
     }
+
+    /// <summary>
+    /// Gets the schema of the parameter's value. A nullable <c>oneOf</c> wrapper is generated as its non-null
+    /// alternative, so that alternative is returned, so a nullable array is serialized as a list and keeps its
+    /// item format.
+    /// </summary>
+    private static IOpenApiSchema? GetValueSchema(IOpenApiParameter? parameter) =>
+        parameter?.Schema is { } schema && schema.TryGetNullableUnderlyingSchema(out IOpenApiSchema? underlyingSchema)
+            ? underlyingSchema
+            : parameter?.Schema;
 
     private static ExpressionSyntax GetQueryDelimiterExpression(IOpenApiParameter parameter) =>
         parameter.Style switch

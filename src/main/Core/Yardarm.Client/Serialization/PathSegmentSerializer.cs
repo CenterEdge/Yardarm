@@ -36,13 +36,23 @@ internal static class PathSegmentSerializer
             // Lambdas can't capture in parameters
             LiteralSchemaFormat schemaFormat = format;
 
-            // The values are already serialized, so they're joined without a format
-            return SerializeListCore(name, byteArrays.Select(p => p is null ? "" : SerializeBytes(p, in schemaFormat)),
-                style, explode, format: default);
+            // The values are already serialized and escaped, so they're joined as they are rather than passed
+            // through the string literal converter again
+            return JoinSerialized(name, byteArrays.Select(p => p is null ? "" : SerializeBytes(p, in schemaFormat)),
+                style, explode);
         }
 
         return SerializeListCore(name, values, style, explode, in format);
     }
+
+    private static string JoinSerialized(string name, IEnumerable<string> values, PathSegmentStyle style, bool explode) =>
+        style switch
+        {
+            PathSegmentStyle.Simple => string.Join(",", values),
+            PathSegmentStyle.Label => "." + string.Join(".", values),
+            PathSegmentStyle.Matrix => $";{name}={string.Join(explode ? $";{name}=" : ",", values)}",
+            _ => throw new InvalidEnumArgumentException(nameof(style), (int)style, typeof(PathSegmentStyle))
+        };
 
     private static string SerializeListCore<T>(string name, IEnumerable<T> values, PathSegmentStyle style, bool explode, in LiteralSchemaFormat format) =>
         style switch

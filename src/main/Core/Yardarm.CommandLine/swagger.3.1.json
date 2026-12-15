@@ -61,6 +61,49 @@
         }
       }
     },
+    "/things/by-date/{dates}": {
+      "get": {
+        "operationId": "getThingsByDate",
+        "parameters": [
+          {
+            "name": "dates",
+            "in": "path",
+            "required": true,
+            "style": "matrix",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "date"
+              }
+            }
+          },
+          {
+            "name": "before",
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "date"
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Thing"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/files/by-hash/{hash}": {
       "get": {
         "operationId": "getFileByHash",

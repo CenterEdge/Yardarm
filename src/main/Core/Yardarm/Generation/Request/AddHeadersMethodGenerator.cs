@@ -97,15 +97,26 @@ public class AddHeadersMethodGenerator(
         // because a 404 response only offers XML. We accept this risk, since servers rarely choose a lower quality format
         // when the preferred one is available. Lowering the quality of such media types could mitigate this.
         //
+        // Binary string media types with no serializer are read as a raw Stream, so they are also accepted for a response
+        // whose body is that Stream, at UnserializedBinaryQuality. Otherwise a response offering text/csv and text/plain
+        // would only accept text/plain, the only one with a serializer, and a server which negotiates on Accept could no
+        // longer return CSV. These are only added alongside serializer-backed media types; with none, the fallback below
+        // accepts a single media type as before.
+        //
         // OrderByDescending is stable, so ties keep their order in the spec.
-        var acceptedMediaTypes = responseSet
-            .GetResponses()
-            .SelectMany(p => responseBodyResolver.GetCompatibleMediaTypes(p))
-            .Select(p => (p.MediaType.Key, p.Quality))
-            .GroupBy(p => p.Key)
-            .Select(g => (Key: g.Key, Quality: g.Max(p => p.Quality)))
-            .OrderByDescending(p => p.Quality)
-            .ToList();
+        var responses = responseSet.GetResponses().ToList();
+
+        bool hasSerializerBackedMediaType = responses
+            .Any(p => responseBodyResolver.GetCompatibleMediaTypes(p).Any());
+
+        var acceptedMediaTypes = hasSerializerBackedMediaType
+            ? responses
+                .SelectMany(GetAcceptedMediaTypes)
+                .GroupBy(p => p.Key)
+                .Select(g => (Key: g.Key, Quality: g.Max(p => p.Quality)))
+                .OrderByDescending(p => p.Quality)
+                .ToList()
+            : [];
 
         if (acceptedMediaTypes.Count > 0)
         {
@@ -183,6 +194,45 @@ public class AddHeadersMethodGenerator(
             yield return statement;
         }
     }
+
+    /// <summary>
+    /// Gets the media types to accept for a single response, in spec order: those with a serializer which can read the
+    /// response's body type, with their serializer quality, and binary string media types with no serializer, at
+    /// <see cref="UnserializedBinaryQuality"/>, when the body type is the same raw stream.
+    /// </summary>
+    protected virtual IEnumerable<(string Key, double Quality)> GetAcceptedMediaTypes(
+        ILocatedOpenApiElement<IOpenApiResponse> response)
+    {
+        Dictionary<string, double> serializerBacked = responseBodyResolver.GetCompatibleMediaTypes(response)
+            .GroupBy(p => p.MediaType.Key)
+            .ToDictionary(g => g.Key, g => g.Max(p => p.Quality));
+
+        ILocatedOpenApiElement<IOpenApiResponse> primaryResponse = response.GetPrimaryResponse();
+        TypeSyntax? selectedBodyType = MediaTypeSelector.Select(primaryResponse)?.GetBodyType(Context.TypeGeneratorRegistry);
+
+        foreach (ILocatedOpenApiElement<IOpenApiMediaType> mediaType in primaryResponse.GetMediaTypes())
+        {
+            if (serializerBacked.TryGetValue(mediaType.Key, out double quality))
+            {
+                yield return (mediaType.Key, quality);
+            }
+            else if (selectedBodyType is not null
+                && SerializerSelector.Select(mediaType) is null
+                && mediaType.Element.Schema?.GetBinaryContentKind() == BinaryContentKind.Binary
+                && mediaType.GetBodyType(Context.TypeGeneratorRegistry) is { } bodyType
+                && bodyType.IsEquivalentTo(selectedBodyType))
+            {
+                yield return (mediaType.Key, UnserializedBinaryQuality);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Quality for a binary string media type with no serializer, which is read as a raw stream. It matches the built-in
+    /// <c>text/plain</c> serializer, the lowest priority built-in serializer, so structured media types are still
+    /// preferred, and binary media types which tie keep their order in the spec.
+    /// </summary>
+    public const double UnserializedBinaryQuality = 0.5;
 
     public static InvocationExpressionSyntax InvokeAddHeaders(ExpressionSyntax requestInstance,
         ExpressionSyntax contextInstance,

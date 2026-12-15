@@ -68,6 +68,24 @@ public static class HeaderSerializer
     {
         ArgumentNullException.ThrowIfNull(values);
 
-        return LiteralSerializer.DeserializeList<T>(values, in format);
+        return LiteralSerializer.DeserializeList<T>(SplitListItems(values), in format);
+    }
+
+    // Simple style header lists may arrive as one header per item, as one comma-separated
+    // header, or as a mix of both. Split each value into items, trim optional whitespace,
+    // and skip empty elements as required for HTTP list-based fields (RFC 9110 5.6.1).
+    private static IEnumerable<string> SplitListItems(IEnumerable<string> values)
+    {
+        foreach (string value in values)
+        {
+            foreach (string item in value.Split(','))
+            {
+                string trimmed = item.Trim(' ', '\t');
+                if (trimmed.Length > 0)
+                {
+                    yield return trimmed;
+                }
+            }
+        }
     }
 }

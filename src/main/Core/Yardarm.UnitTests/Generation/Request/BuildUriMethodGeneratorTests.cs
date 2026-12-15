@@ -238,6 +238,88 @@ public class BuildUriMethodGeneratorTests
         result.Should().ContainMatch("*$\"things/{Dates:date}\"*");
     }
 
+    private const string NullableDateArraySchema =
+        "{ \"oneOf\": [ { \"type\": \"array\", \"items\": { \"type\": \"string\", \"format\": \"date\" } }, { \"type\": \"null\" } ] }";
+
+    [Fact]
+    public void Generate_NullableArrayQueryParameter_AppendsListWithItemFormat()
+    {
+        // Act
+
+        string[] result = GenerateBody($$"""
+            { "name": "dates", "in": "query", "style": "form", "explode": true, "schema": {{NullableDateArraySchema}} }
+            """);
+
+        // Assert
+
+        result.Should().Contain("queryStringBuilder.AppendList(\"dates\", Dates, true, \",\", false, \"date\");");
+    }
+
+    [Fact]
+    public void Generate_NullablePrimitiveQueryParameter_AppendsPrimitiveWithFormat()
+    {
+        // Act
+
+        string[] result = GenerateBody("""
+            { "name": "date", "in": "query", "schema": { "oneOf": [ { "type": "string", "format": "date" }, { "type": "null" } ] } }
+            """);
+
+        // Assert
+
+        result.Should().Contain("queryStringBuilder.AppendPrimitive(\"date\", Date, false, \"date\");");
+    }
+
+    [Theory]
+    [InlineData("simple", "Yardarm.Sdk.Serialization.PathSegmentStyle.Simple")]
+    [InlineData("label", "Yardarm.Sdk.Serialization.PathSegmentStyle.Label")]
+    [InlineData("matrix", "Yardarm.Sdk.Serialization.PathSegmentStyle.Matrix")]
+    public void Generate_LegacyNullableArrayPathParameter_SerializesListWithItemFormat(string style, string styleExpression)
+    {
+        // Act
+
+        string[] result = GeneratePathBody($$"""
+            { "name": "dates", "in": "path", "required": true, "style": "{{style}}", "schema": {{NullableDateArraySchema}} }
+            """, "netstandard2.0");
+
+        // Assert
+
+        result.Should().ContainMatch(
+            $"*Yardarm.Sdk.Serialization.PathSegmentSerializer.SerializeList(\"dates\", Dates, {styleExpression}, false, \"date\")*");
+    }
+
+    [Theory]
+    [InlineData("simple", false, "{Dates:date}")]
+    [InlineData("label", false, "{Dates, 1:date}")]
+    [InlineData("matrix", false, "{Dates, 7:datesdate}")]
+    [InlineData("matrix", true, "{Dates, -7:datesdate}")]
+    public void Generate_ModernNullableArrayPathParameter_PassesItemFormat(string style, bool explode, string expected)
+    {
+        // Act
+
+        string[] result = GeneratePathBody($$"""
+            { "name": "dates", "in": "path", "required": true, "style": "{{style}}", "explode": {{(explode ? "true" : "false")}}, "schema": {{NullableDateArraySchema}} }
+            """, "net10.0");
+
+        // Assert
+
+        result.Should().ContainMatch($"*$\"things/{expected}\"*");
+    }
+
+    [Fact]
+    public void Generate_ModernNullableBase64UrlArrayPathParameter_SerializesListWithContentEncoding()
+    {
+        // Act
+
+        string[] result = GeneratePathBody("""
+            { "name": "dates", "in": "path", "required": true, "schema": { "oneOf": [ { "type": "array", "items": { "type": "string", "contentEncoding": "base64url" } }, { "type": "null" } ] } }
+            """, "net10.0");
+
+        // Assert
+
+        result.Should().ContainMatch(
+            "*Yardarm.Sdk.Serialization.PathSegmentSerializer.SerializeList(\"dates\", Dates, Yardarm.Sdk.Serialization.PathSegmentStyle.Simple, false, new Yardarm.Sdk.Serialization.Literals.LiteralSchemaFormat(null, \"base64url\"))*");
+    }
+
     [Theory]
     [InlineData("Shade")]
     [InlineData("Choice")]

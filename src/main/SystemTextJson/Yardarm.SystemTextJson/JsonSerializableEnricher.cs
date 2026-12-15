@@ -141,6 +141,14 @@ internal class JsonSerializableEnricher : ICompilationEnricher
                     GetPropertyName(workingBuffer, _rootNamespacePrefix, $"__Dictionary__Of__{keyArgument}__AndOf__{valueArgument}"));
             }
         }
+
+        if (!hasEmittedDynamicTypes && alreadyEmitted.Count == 0)
+        {
+            // The source generator only completes the context, implementing its abstract members and adding
+            // the Default property, when it has at least one root type. A spec with no JSON schemas would
+            // otherwise leave the context incomplete and the client would fail to compile.
+            yield return (SystemTextJsonTypes.JsonElement, "JsonElement");
+        }
     }
 
     // Since we may have multiple models with the same name but nested within different classes, we need

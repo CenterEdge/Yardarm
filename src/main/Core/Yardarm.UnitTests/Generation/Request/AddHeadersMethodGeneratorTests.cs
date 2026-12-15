@@ -208,13 +208,39 @@ public class AddHeadersMethodGeneratorTests
     }
 
     [Fact]
-    public void Generate_NonBinaryWithoutSerializerAndPlainText_ExcludesNonBinary()
+    public void Generate_NonBinaryWithoutSerializerInStreamResponse_AcceptsBoth()
     {
+        // The body is read as a raw Stream, so any media type the response offers is readable
         string[] result = GenerateAccept($$"""
             "200": { "description": "OK", "content": { "text/csv": { "schema": { "type": "string" } }, "text/plain": { "schema": {{Binary}} } } }
             """);
 
-        result.Should().Equal($"{Accept}\"text/plain\", 0.5));");
+        result.Should().Equal(
+            $"{Accept}\"text/csv\", 0.5));",
+            $"{Accept}\"text/plain\", 0.5));");
+    }
+
+    [Fact]
+    public void Generate_NonBinaryWithoutSerializerInDeserializedResponse_ExcludesIt()
+    {
+        // The string body is deserialized by Content-Type, and text/csv has no serializer
+        string[] result = GenerateAccept("""
+            "200": { "description": "OK", "content": { "application/json": { "schema": { "type": "string" } }, "text/csv": { "schema": { "type": "string" } } } }
+            """);
+
+        result.Should().Equal($"{Accept}\"application/json\", 1));");
+    }
+
+    [Fact]
+    public void Generate_StreamResponseWithSerializedMediaType_KeepsSerializerQuality()
+    {
+        string[] result = GenerateAccept($$"""
+            "200": { "description": "OK", "content": { "text/csv": { "schema": {{Binary}} }, "application/json": { "schema": {{Binary}} } } }
+            """);
+
+        result.Should().Equal(
+            $"{Accept}\"application/json\", 1));",
+            $"{Accept}\"text/csv\", 0.5));");
     }
 
     [Fact]

@@ -97,11 +97,11 @@ public class AddHeadersMethodGenerator(
         // because a 404 response only offers XML. We accept this risk, since servers rarely choose a lower quality format
         // when the preferred one is available. Lowering the quality of such media types could mitigate this.
         //
-        // Binary string media types with no serializer are read as a raw Stream, so they are also accepted for a response
-        // whose selected body is a Stream, at UnserializedBinaryQuality. Otherwise a response offering text/csv and text/plain
-        // would only accept text/plain, the only one with a serializer, and a server which negotiates on Accept could no
-        // longer return CSV. These are only added alongside serializer-backed media types; with none, the fallback below
-        // accepts a single media type as before.
+        // A response whose body is a Stream reads the raw content whatever its Content-Type, so it accepts every media
+        // type it offers, not only those with a serializer. Otherwise a response offering text/csv and text/plain would
+        // only accept text/plain, the only one with a serializer, and a server which negotiates on Accept could no longer
+        // return CSV. This only applies alongside serializer-backed media types; with none, the fallback below accepts a
+        // single media type as before.
         //
         // OrderByDescending is stable, so ties keep their order in the spec.
         var responses = responseSet.GetResponses().ToList();
@@ -196,45 +196,30 @@ public class AddHeadersMethodGenerator(
     }
 
     /// <summary>
-    /// Gets the media types to accept for a single response, in spec order: those with a serializer which can read the
-    /// response's body type, with their serializer quality, and binary string media types with no serializer, at
-    /// <see cref="UnserializedBinaryQuality"/>, when both they and the response's selected body are a raw <c>Stream</c>.
+    /// Gets the media types to accept for a single response, in spec order, with their quality. A response whose body is
+    /// a <c>Stream</c> is read raw, so it accepts all of its media types, with the serializer quality when there is one
+    /// and <see cref="StreamBodyQuality"/> otherwise. Any other response accepts only the media types with a serializer
+    /// which can read its body type.
     /// </summary>
     protected virtual IEnumerable<(string Key, double Quality)> GetAcceptedMediaTypes(
         ILocatedOpenApiElement<IOpenApiResponse> response)
     {
-        Dictionary<string, double> serializerBacked = responseBodyResolver.GetCompatibleMediaTypes(response)
-            .GroupBy(p => p.MediaType.Key)
-            .ToDictionary(g => g.Key, g => g.Max(p => p.Quality));
-
-        ILocatedOpenApiElement<IOpenApiResponse> primaryResponse = response.GetPrimaryResponse();
-        // Only a Stream body is read raw, without a serializer. A binary string schema doesn't always produce a Stream,
-        // for example one with an enum produces an enum, which must be deserialized.
-        bool readsRawStream = MediaTypeSelector.Select(primaryResponse)?.GetBodyType(Context.TypeGeneratorRegistry)
-            ?.IsEquivalentTo(WellKnownTypes.System.IO.Stream.Name) == true;
-
-        foreach (ILocatedOpenApiElement<IOpenApiMediaType> mediaType in primaryResponse.GetMediaTypes())
+        if (responseBodyResolver.Resolve(response)?.BodyType.IsEquivalentTo(WellKnownTypes.System.IO.Stream.Name) == true)
         {
-            if (serializerBacked.TryGetValue(mediaType.Key, out double quality))
-            {
-                yield return (mediaType.Key, quality);
-            }
-            else if (readsRawStream
-                && SerializerSelector.Select(mediaType) is null
-                && mediaType.Element.Schema?.GetBinaryContentKind() == BinaryContentKind.Binary
-                && mediaType.GetBodyType(Context.TypeGeneratorRegistry)?.IsEquivalentTo(WellKnownTypes.System.IO.Stream.Name) == true)
-            {
-                yield return (mediaType.Key, UnserializedBinaryQuality);
-            }
+            return response.GetPrimaryResponse().GetMediaTypes()
+                .Select(p => (p.Key, SerializerSelector.Select(p)?.Quality is > 0 and var quality ? quality : StreamBodyQuality));
         }
+
+        return responseBodyResolver.GetCompatibleMediaTypes(response)
+            .Select(p => (p.MediaType.Key, p.Quality));
     }
 
     /// <summary>
-    /// Quality for a binary string media type with no serializer, which is read as a raw stream. It matches the built-in
-    /// <c>text/plain</c> serializer, the lowest priority built-in serializer, so structured media types are still
-    /// preferred, and binary media types which tie keep their order in the spec.
+    /// Quality for a media type with no serializer offered by a response whose body is a <c>Stream</c>. It matches the
+    /// built-in <c>text/plain</c> serializer, the lowest priority built-in serializer, so structured media types are still
+    /// preferred, and media types which tie keep their order in the spec.
     /// </summary>
-    public const double UnserializedBinaryQuality = 0.5;
+    public const double StreamBodyQuality = 0.5;
 
     public static InvocationExpressionSyntax InvokeAddHeaders(ExpressionSyntax requestInstance,
         ExpressionSyntax contextInstance,

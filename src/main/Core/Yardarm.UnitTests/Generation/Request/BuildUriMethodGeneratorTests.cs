@@ -6,6 +6,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.OpenApi;
 using Microsoft.OpenApi.Reader;
+using NuGet.Frameworks;
 using Xunit;
 using Yardarm.Generation;
 using Yardarm.Generation.Request;
@@ -158,6 +159,85 @@ public class BuildUriMethodGeneratorTests
         result.Should().Contain($"queryStringBuilder.AppendList(\"ids\", Ids, false, \"{delimiter}\", false, null);");
     }
 
+    [Fact]
+    public void Generate_ArrayQueryParameterWithItemFormat_PassesItemFormat()
+    {
+        // Act
+
+        string[] result = GenerateBody("""
+            { "name": "dates", "in": "query", "style": "form", "explode": true, "schema": { "type": "array", "items": { "type": "string", "format": "date" } } }
+            """);
+
+        // Assert
+
+        result.Should().Contain("queryStringBuilder.AppendList(\"dates\", Dates, true, \",\", false, \"date\");");
+    }
+
+    [Theory]
+    [InlineData("simple", "Yardarm.Sdk.Serialization.PathSegmentStyle.Simple")]
+    [InlineData("label", "Yardarm.Sdk.Serialization.PathSegmentStyle.Label")]
+    [InlineData("matrix", "Yardarm.Sdk.Serialization.PathSegmentStyle.Matrix")]
+    public void Generate_LegacyArrayPathParameterWithItemFormat_PassesItemFormat(string style, string styleExpression)
+    {
+        // Act
+
+        string[] result = GeneratePathBody($$"""
+            { "name": "dates", "in": "path", "required": true, "style": "{{style}}", "schema": { "type": "array", "items": { "type": "string", "format": "date" } } }
+            """, "netstandard2.0");
+
+        // Assert
+
+        result.Should().ContainMatch(
+            $"*Yardarm.Sdk.Serialization.PathSegmentSerializer.SerializeList(\"dates\", Dates, {styleExpression}, false, \"date\")*");
+    }
+
+    [Fact]
+    public void Generate_LegacyPrimitivePathParameter_PassesFormat()
+    {
+        // Act
+
+        string[] result = GeneratePathBody("""
+            { "name": "dates", "in": "path", "required": true, "schema": { "type": "string", "format": "date" } }
+            """, "netstandard2.0");
+
+        // Assert
+
+        result.Should().ContainMatch(
+            "*Yardarm.Sdk.Serialization.PathSegmentSerializer.Serialize(\"dates\", Dates, Yardarm.Sdk.Serialization.PathSegmentStyle.Simple, \"date\")*");
+    }
+
+    [Theory]
+    [InlineData("simple", false, "{Dates:date}")]
+    [InlineData("label", false, "{Dates, 1:date}")]
+    [InlineData("matrix", false, "{Dates, 7:datesdate}")]
+    [InlineData("matrix", true, "{Dates, -7:datesdate}")]
+    public void Generate_ModernArrayPathParameterWithItemFormat_PassesItemFormat(string style, bool explode, string expected)
+    {
+        // Act
+
+        string[] result = GeneratePathBody($$"""
+            { "name": "dates", "in": "path", "required": true, "style": "{{style}}", "explode": {{(explode ? "true" : "false")}}, "schema": { "type": "array", "items": { "type": "string", "format": "date" } } }
+            """, "net10.0");
+
+        // Assert
+
+        result.Should().ContainMatch($"*$\"things/{expected}\"*");
+    }
+
+    [Fact]
+    public void Generate_ModernPrimitivePathParameter_PassesFormat()
+    {
+        // Act
+
+        string[] result = GeneratePathBody("""
+            { "name": "dates", "in": "path", "required": true, "schema": { "type": "string", "format": "date" } }
+            """, "net10.0");
+
+        // Assert
+
+        result.Should().ContainMatch("*$\"things/{Dates:date}\"*");
+    }
+
     [Theory]
     [InlineData("Shade")]
     [InlineData("Choice")]
@@ -212,7 +292,12 @@ public class BuildUriMethodGeneratorTests
             "Yardarm.Sdk.Serialization.QueryStringBuilder.SerializeProperty(Loose.R, \"int32\")) }, true, \",\", false, null);");
     }
 
-    private static string[] GenerateBody(string parameter)
+    private static string[] GenerateBody(string parameter) => GenerateBody(parameter, "/things", null);
+
+    private static string[] GeneratePathBody(string parameter, string targetFramework) =>
+        GenerateBody(parameter, "/things/{dates}", targetFramework);
+
+    private static string[] GenerateBody(string parameter, string path, string? targetFramework)
     {
         string documentText = $$"""
             {
@@ -220,7 +305,7 @@ public class BuildUriMethodGeneratorTests
               "info": { "title": "Test", "version": "1.0" },
               "components": { "schemas": { "Color": {{ColorSchema}}, {{OtherSchemas}} } },
               "paths": {
-                "/things": {
+                "{{path}}": {
                   "get": {
                     "operationId": "getThings",
                     "parameters": [ {{parameter}} ],
@@ -235,8 +320,14 @@ public class BuildUriMethodGeneratorTests
         IServiceProvider serviceProvider = new YardarmGenerationSettings().BuildServiceProvider(document);
         var operation = document.Paths.ToLocatedElements().GetOperations().Single();
 
+        var context = serviceProvider.GetRequiredService<GenerationContext>();
+        if (targetFramework is not null)
+        {
+            context.CurrentTargetFramework = NuGetFramework.Parse(targetFramework);
+        }
+
         var generator = new BuildUriMethodGenerator(
-            serviceProvider.GetRequiredService<GenerationContext>(),
+            context,
             serviceProvider.GetRequiredService<ISerializationNamespace>(),
             serviceProvider.GetRequiredService<IRequestsNamespace>());
 

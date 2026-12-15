@@ -79,7 +79,7 @@ public class BuildUriMethodGenerator(
                         Argument(IdentifierName(propertyNameFormatter.Format(pathSegment.Value))),
                         Argument(GetStyleExpression(parameter)),
                         Argument(GetExplodeExpression(parameter)),
-                        Argument(SyntaxHelpers.StringLiteral(parameter.Schema?.Format))
+                        Argument(SyntaxHelpers.StringLiteral(parameter.Schema?.Items?.Format))
                     ]))));
             }
             else
@@ -114,7 +114,10 @@ public class BuildUriMethodGenerator(
 
             if (parameter is not null)
             {
-                format = parameter.Schema?.Format;
+                // For arrays, the format applies to each item, so it comes from the item schema
+                format = parameter.Schema?.IsType(JsonSchemaType.Array) == true
+                    ? parameter.Schema.Items?.Format
+                    : parameter.Schema?.Format;
 
                 if (parameter.Style == ParameterStyle.Label)
                 {
@@ -242,7 +245,7 @@ public class BuildUriMethodGenerator(
                             Argument(LiteralExpression(queryParameter.Explode ? SyntaxKind.TrueLiteralExpression: SyntaxKind.FalseLiteralExpression)),
                             Argument(GetQueryDelimiterExpression(queryParameter)),
                             Argument(LiteralExpression(queryParameter.AllowReserved ? SyntaxKind.TrueLiteralExpression: SyntaxKind.FalseLiteralExpression)),
-                            Argument(SyntaxHelpers.StringLiteral(queryParameter.Schema?.Format))
+                            Argument(SyntaxHelpers.StringLiteral(queryParameter.Schema?.Items?.Format))
                         ]))));
                 }
                 else

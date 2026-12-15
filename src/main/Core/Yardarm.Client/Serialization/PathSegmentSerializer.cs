@@ -120,16 +120,11 @@ internal static class PathSegmentSerializer
             : LiteralSerializer.Serialize(value, format);
 
     // byte[] values go through the literal converter so it receives the schema format and content encoding.
-    // Standard base64 may contain '/', '+' and '=', so it is escaped to stay within one path segment. The base64url
-    // alphabet is URL-safe, so it is not escaped.
-    private static string SerializeBytes(byte[] value, in LiteralSchemaFormat format)
-    {
-        string serialized = LiteralSerializer.Serialize(value, in format);
-
-        return Base64UrlEncoding.IsBase64Url(format.ContentEncoding)
-            ? serialized
-            : Uri.EscapeDataString(serialized);
-    }
+    // Standard base64 may contain '/', '+' and '=', so the output is escaped to stay within one path segment. The
+    // output is always escaped, even for base64url, because a custom converter may not use the URL-safe alphabet.
+    // Escaping leaves base64url unchanged.
+    private static string SerializeBytes(byte[] value, in LiteralSchemaFormat format) =>
+        Uri.EscapeDataString(LiteralSerializer.Serialize(value, in format));
 
     internal static string EscapeBase64(byte[] value) =>
         Uri.EscapeDataString(Convert.ToBase64String(value));

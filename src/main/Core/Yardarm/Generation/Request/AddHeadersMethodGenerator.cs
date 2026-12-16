@@ -77,10 +77,6 @@ public class AddHeadersMethodGenerator(
         ILocatedOpenApiElement<OpenApiOperation> operation)
     {
         ILocatedOpenApiElement<OpenApiResponses> responseSet = operation.GetResponseSet();
-        ILocatedOpenApiElement<IOpenApiResponse> primaryResponse = responseSet
-            .GetResponses()
-            .OrderBy(p => p.Key)
-            .First();
 
         // Accept every media type supported by both the operation and the configured serializers, highest quality first.
         //
@@ -104,23 +100,16 @@ public class AddHeadersMethodGenerator(
         // single media type as before.
         //
         // OrderByDescending is stable, so ties keep their order in the spec.
-        var responses = responseSet.GetResponses().ToList();
+        var acceptedMediaTypes = responseSet.GetResponses()
+            .SelectMany(GetAcceptedMediaTypes)
+            .GroupBy(p => p.Key)
+            .Select(g => (Key: g.Key, Quality: g.Max(p => p.Quality), HasSerializer: g.Any(p => p.HasSerializer)))
+            .OrderByDescending(p => p.Quality)
+            .ToList();
 
-        bool hasSerializerBackedMediaType = responses
-            .Any(p => responseBodyResolver.GetCompatibleMediaTypes(p).Any());
-
-        var acceptedMediaTypes = hasSerializerBackedMediaType
-            ? responses
-                .SelectMany(GetAcceptedMediaTypes)
-                .GroupBy(p => p.Key)
-                .Select(g => (Key: g.Key, Quality: g.Max(p => p.Quality)))
-                .OrderByDescending(p => p.Quality)
-                .ToList()
-            : [];
-
-        if (acceptedMediaTypes.Count > 0)
+        if (acceptedMediaTypes.Any(p => p.HasSerializer))
         {
-            foreach ((string key, double quality) in acceptedMediaTypes)
+            foreach ((string key, double quality, _) in acceptedMediaTypes)
             {
                 yield return ExpressionStatement(InvocationExpression(
                         SyntaxHelpers.MemberAccess(RequestMessageParameterName, "Headers", "Accept", "Add"))
@@ -131,9 +120,10 @@ public class AddHeadersMethodGenerator(
                                 Argument(LiteralExpression(SyntaxKind.NumericLiteralExpression, Literal(quality)))))));
             }
         }
-        else if (MediaTypeSelector.Select(primaryResponse) is { } mediaType)
+        else if (MediaTypeSelector.Select(responseSet.GetResponses().OrderBy(p => p.Key).First()) is { } mediaType)
         {
-            // No serializer-backed media types, fall back to the selector (e.g. binary strings) without a quality
+            // No serializer-backed media types, fall back to the selector for the primary response (e.g. binary
+            // strings) without a quality
             yield return ExpressionStatement(InvocationExpression(
                     SyntaxHelpers.MemberAccess(RequestMessageParameterName, "Headers", "Accept", "Add"))
                 .AddArgumentListArguments(
@@ -196,24 +186,29 @@ public class AddHeadersMethodGenerator(
     }
 
     /// <summary>
-    /// Gets the media types to accept for a single response, in spec order, with their quality. A response whose body is
-    /// a <c>Stream</c> is read raw, so it accepts all of its media types, with the serializer quality when there is one,
-    /// except a serializer with quality 0, and <see cref="StreamBodyQuality"/> when there is none. Any other response
-    /// accepts only the media types with a serializer which can read its body type.
+    /// Gets the media types to accept for a single response, in spec order, with their quality and whether a serializer
+    /// reads them. A response whose body is a <c>Stream</c> is read raw, so it accepts all of its media types, with the
+    /// serializer quality when there is one, except a serializer with quality 0, and <see cref="StreamBodyQuality"/>
+    /// when there is none. Any other response accepts only the media types with a serializer which can read its body type.
     /// </summary>
-    protected virtual IEnumerable<(string Key, double Quality)> GetAcceptedMediaTypes(
+    /// <remarks>
+    /// If no media type of any response has a serializer, the header falls back to a single media type without a quality.
+    /// </remarks>
+    protected virtual IEnumerable<(string Key, double Quality, bool HasSerializer)> GetAcceptedMediaTypes(
         ILocatedOpenApiElement<IOpenApiResponse> response)
     {
         if (responseBodyResolver.Resolve(response)?.BodyType.IsEquivalentTo(WellKnownTypes.System.IO.Stream.Name) == true)
         {
             // A serializer with quality 0, such as application/*+json, marks a media type which shouldn't be requested
             return response.GetPrimaryResponse().GetMediaTypes()
-                .Select(p => (p.Key, Quality: SerializerSelector.Select(p)?.Quality ?? StreamBodyQuality))
+                .Select(p => SerializerSelector.Select(p) is { } serializer
+                    ? (p.Key, Quality: serializer.Quality, HasSerializer: true)
+                    : (p.Key, Quality: StreamBodyQuality, HasSerializer: false))
                 .Where(p => p.Quality > 0);
         }
 
         return responseBodyResolver.GetCompatibleMediaTypes(response)
-            .Select(p => (p.MediaType.Key, p.Quality));
+            .Select(p => (p.MediaType.Key, p.Quality, HasSerializer: true));
     }
 
     /// <summary>

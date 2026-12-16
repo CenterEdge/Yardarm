@@ -77,10 +77,6 @@ public class AddHeadersMethodGenerator(
         ILocatedOpenApiElement<OpenApiOperation> operation)
     {
         ILocatedOpenApiElement<OpenApiResponses> responseSet = operation.GetResponseSet();
-        ILocatedOpenApiElement<IOpenApiResponse> primaryResponse = responseSet
-            .GetResponses()
-            .OrderBy(p => p.Key)
-            .First();
 
         // Accept every media type supported by both the operation and the configured serializers, highest quality first.
         //
@@ -97,19 +93,23 @@ public class AddHeadersMethodGenerator(
         // because a 404 response only offers XML. We accept this risk, since servers rarely choose a lower quality format
         // when the preferred one is available. Lowering the quality of such media types could mitigate this.
         //
+        // A response whose body is a Stream reads the raw content whatever its Content-Type, so it accepts every media
+        // type it offers, not only those with a serializer. Otherwise a response offering text/csv and text/plain would
+        // only accept text/plain, the only one with a serializer, and a server which negotiates on Accept could no longer
+        // return CSV. This only applies alongside serializer-backed media types; with none, the fallback below accepts a
+        // single media type as before.
+        //
         // OrderByDescending is stable, so ties keep their order in the spec.
-        var acceptedMediaTypes = responseSet
-            .GetResponses()
-            .SelectMany(p => responseBodyResolver.GetCompatibleMediaTypes(p))
-            .Select(p => (p.MediaType.Key, p.Quality))
+        var acceptedMediaTypes = responseSet.GetResponses()
+            .SelectMany(GetAcceptedMediaTypes)
             .GroupBy(p => p.Key)
-            .Select(g => (Key: g.Key, Quality: g.Max(p => p.Quality)))
+            .Select(g => (Key: g.Key, Quality: g.Max(p => p.Quality), HasSerializer: g.Any(p => p.HasSerializer)))
             .OrderByDescending(p => p.Quality)
             .ToList();
 
-        if (acceptedMediaTypes.Count > 0)
+        if (acceptedMediaTypes.Any(p => p.HasSerializer))
         {
-            foreach ((string key, double quality) in acceptedMediaTypes)
+            foreach ((string key, double quality, _) in acceptedMediaTypes)
             {
                 yield return ExpressionStatement(InvocationExpression(
                         SyntaxHelpers.MemberAccess(RequestMessageParameterName, "Headers", "Accept", "Add"))
@@ -120,9 +120,10 @@ public class AddHeadersMethodGenerator(
                                 Argument(LiteralExpression(SyntaxKind.NumericLiteralExpression, Literal(quality)))))));
             }
         }
-        else if (MediaTypeSelector.Select(primaryResponse) is { } mediaType)
+        else if (MediaTypeSelector.Select(responseSet.GetResponses().OrderBy(p => p.Key).First()) is { } mediaType)
         {
-            // No serializer-backed media types, fall back to the selector (e.g. binary strings) without a quality
+            // No serializer-backed media types, fall back to the selector for the primary response (e.g. binary
+            // strings) without a quality
             yield return ExpressionStatement(InvocationExpression(
                     SyntaxHelpers.MemberAccess(RequestMessageParameterName, "Headers", "Accept", "Add"))
                 .AddArgumentListArguments(
@@ -183,6 +184,39 @@ public class AddHeadersMethodGenerator(
             yield return statement;
         }
     }
+
+    /// <summary>
+    /// Gets the media types to accept for a single response, in spec order, with their quality and whether a serializer
+    /// reads them. A response whose body is a <c>Stream</c> is read raw, so it accepts all of its media types, with the
+    /// serializer quality when there is one, except a serializer with quality 0, and <see cref="StreamBodyQuality"/>
+    /// when there is none. Any other response accepts only the media types with a serializer which can read its body type.
+    /// </summary>
+    /// <remarks>
+    /// If no media type of any response has a serializer, the header falls back to a single media type without a quality.
+    /// </remarks>
+    protected virtual IEnumerable<(string Key, double Quality, bool HasSerializer)> GetAcceptedMediaTypes(
+        ILocatedOpenApiElement<IOpenApiResponse> response)
+    {
+        if (responseBodyResolver.Resolve(response)?.BodyType.IsEquivalentTo(WellKnownTypes.System.IO.Stream.Name) == true)
+        {
+            // A serializer with quality 0, such as application/*+json, marks a media type which shouldn't be requested
+            return response.GetPrimaryResponse().GetMediaTypes()
+                .Select(p => SerializerSelector.Select(p) is { } serializer
+                    ? (p.Key, Quality: serializer.Quality, HasSerializer: true)
+                    : (p.Key, Quality: StreamBodyQuality, HasSerializer: false))
+                .Where(p => p.Quality > 0);
+        }
+
+        return responseBodyResolver.GetCompatibleMediaTypes(response)
+            .Select(p => (p.MediaType.Key, p.Quality, HasSerializer: true));
+    }
+
+    /// <summary>
+    /// Quality for a media type with no serializer offered by a response whose body is a <c>Stream</c>. It matches the
+    /// built-in <c>text/plain</c> serializer, the lowest priority built-in serializer, so structured media types are still
+    /// preferred, and media types which tie keep their order in the spec.
+    /// </summary>
+    public const double StreamBodyQuality = 0.5;
 
     public static InvocationExpressionSyntax InvokeAddHeaders(ExpressionSyntax requestInstance,
         ExpressionSyntax contextInstance,

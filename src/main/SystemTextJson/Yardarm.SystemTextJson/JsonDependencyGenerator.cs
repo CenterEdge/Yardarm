@@ -19,7 +19,7 @@ public class JsonDependencyGenerator : IDependencyGenerator
                 {
                     Name = "System.Text.Json",
                     TypeConstraint = LibraryDependencyTarget.Package,
-                    VersionRange = VersionRange.Parse("10.0.10")
+                    VersionRange = VersionRange.Parse("10.0.16")
                 }
             };
 
@@ -30,7 +30,7 @@ public class JsonDependencyGenerator : IDependencyGenerator
                 {
                     Name = "System.Net.Http.Json",
                     TypeConstraint = LibraryDependencyTarget.Package,
-                    VersionRange = VersionRange.Parse("10.0.10")
+                    VersionRange = VersionRange.Parse("10.0.16")
                 }
             };
 
@@ -41,7 +41,7 @@ public class JsonDependencyGenerator : IDependencyGenerator
                 {
                     Name = "System.Linq.AsyncEnumerable",
                     TypeConstraint = LibraryDependencyTarget.Package,
-                    VersionRange = VersionRange.Parse("10.0.10")
+                    VersionRange = VersionRange.Parse("10.0.16")
                 }
             };
         }

@@ -6,7 +6,7 @@
   -->
 
   <PropertyGroup>
-    <ClientSystemPackageVersion>10.0.10</ClientSystemPackageVersion>
+    <ClientSystemPackageVersion>10.0.16</ClientSystemPackageVersion>
   </PropertyGroup>
 
   <ItemGroup>

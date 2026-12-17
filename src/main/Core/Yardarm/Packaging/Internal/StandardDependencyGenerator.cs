@@ -54,7 +54,7 @@ namespace Yardarm.Packaging.Internal
                     {
                         Name = "System.Collections.Immutable",
                         TypeConstraint = LibraryDependencyTarget.Package,
-                        VersionRange = VersionRange.Parse("10.0.10")
+                        VersionRange = VersionRange.Parse("10.0.16")
                     }
                 };
 
@@ -80,7 +80,7 @@ namespace Yardarm.Packaging.Internal
                     {
                         Name = "System.Collections.Immutable",
                         TypeConstraint = LibraryDependencyTarget.Package,
-                        VersionRange = VersionRange.Parse("10.0.10")
+                        VersionRange = VersionRange.Parse("10.0.16")
                     }
                 };
 
@@ -98,7 +98,7 @@ namespace Yardarm.Packaging.Internal
             {
                 Name = "Microsoft.Bcl.Memory",
                 TypeConstraint = LibraryDependencyTarget.Package,
-                VersionRange = VersionRange.Parse("10.0.10")
+                VersionRange = VersionRange.Parse("10.0.16")
             }
         };
     }

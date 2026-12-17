@@ -16,7 +16,7 @@ public class DependencyInjectionDependencyGenerator : IDependencyGenerator
             {
                 Name = "Microsoft.Extensions.Http",
                 TypeConstraint = LibraryDependencyTarget.Package,
-                VersionRange = VersionRange.Parse("8.0.1")
+                VersionRange = VersionRange.Parse("10.0.16")
             }
         };
     }

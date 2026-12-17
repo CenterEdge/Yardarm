@@ -1,0 +1,44 @@
+name: Dependency submission
+
+# GitHub's static dependency graph can't resolve versions from Directory.Packages.props
+# (central package management) and doesn't see transitive packages, so Dependabot alerts
+# never match NuGet advisories. This restores the solutions and submits the resolved
+# graph from project.assets.json, direct and transitive packages with exact versions.
+
+on:
+  push:
+    branches:
+    - main
+  workflow_dispatch:
+
+permissions:
+  contents: write # required by the dependency submission API
+
+jobs:
+  submit:
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: actions/checkout@v7
+
+    - name: Setup .NET Core
+      uses: actions/setup-dotnet@v6
+      with:
+        dotnet-version: |
+          8.0.x
+          10.0.x
+          11.0.x
+
+    - name: Restore
+      working-directory: ./src/main
+      run: dotnet restore
+
+    - name: Restore SDK
+      working-directory: ./src/sdk
+      run: dotnet restore Yardarm.Sdk.slnx
+
+    - name: Submit dependencies
+      uses: advanced-security/component-detection-dependency-submission-action@v0.2
+      with:
+        detectorsCategories: NuGet
+        fail-on-empty: 'true'

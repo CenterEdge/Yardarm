@@ -79,14 +79,49 @@ public class OpenApiCompilationEnricherTests
         Assert.Equal([1], second.AttributeCounts);
     }
 
+    [Fact]
+    public async Task EnrichAsync_MultipleAnnotationKinds_EachEnricherReceivesOnlyMatchingNodes()
+    {
+        (IOpenApiElementRegistry registry, ILocatedOpenApiElement<IOpenApiSchema> schema,
+            ILocatedOpenApiElement<IOpenApiResponse> response) = await CreateRegistryWithResponseAsync();
+
+        SyntaxTree tree = CreateTree(
+            CreateClass("SchemaOnly").AddElementAnnotation(schema, registry),
+            CreateClass("ResponseOnly").AddElementAnnotation(response, registry),
+            CreateClass("Both").AddElementAnnotation(schema, registry).AddElementAnnotation(response, registry),
+            CreateClass("Unannotated"));
+        var compilation = CSharpCompilation.Create("Test", [tree]);
+
+        var schemaEnricher = new RecordingEnricher();
+        var responseEnricher = new ResponseRecordingEnricher();
+        var sut = new OpenApiCompilationEnricher(registry, [schemaEnricher, responseEnricher]);
+
+        await sut.EnrichAsync(compilation, TestContext.Current.CancellationToken);
+
+        Assert.Equal(["SchemaOnly", "Both"], schemaEnricher.Visited);
+        Assert.Equal(["ResponseOnly", "Both"], responseEnricher.Visited);
+    }
+
     private static async Task<(IOpenApiElementRegistry, ILocatedOpenApiElement<IOpenApiSchema>)> CreateRegistryAsync()
+    {
+        (IOpenApiElementRegistry registry, ILocatedOpenApiElement<IOpenApiSchema> schema, _) =
+            await CreateRegistryWithResponseAsync();
+
+        return (registry, schema);
+    }
+
+    private static async Task<(IOpenApiElementRegistry, ILocatedOpenApiElement<IOpenApiSchema>, ILocatedOpenApiElement<IOpenApiResponse>)>
+        CreateRegistryWithResponseAsync()
     {
         const string json = """
             {
               "openapi": "3.1.1",
               "info": { "title": "Test", "version": "1.0.0" },
               "paths": {},
-              "components": { "schemas": { "Pet": { "type": "object" } } }
+              "components": {
+                "schemas": { "Pet": { "type": "object" } },
+                "responses": { "NotFound": { "description": "Not found" } }
+              }
             }
             """;
 
@@ -97,7 +132,8 @@ public class OpenApiCompilationEnricherTests
 
         return (
             services.GetRequiredService<IOpenApiElementRegistry>(),
-            document.Components!.Schemas!["Pet"].CreateRoot("Pet"));
+            document.Components!.Schemas!["Pet"].CreateRoot("Pet"),
+            document.Components!.Responses!["NotFound"].CreateRoot("NotFound"));
     }
 
     private static ClassDeclarationSyntax CreateClass(string name) => ClassDeclaration(name);
@@ -118,6 +154,22 @@ public class OpenApiCompilationEnricherTests
             }
 
             return target.AddAttributeLists(AttributeList(SingletonSeparatedList(Attribute(IdentifierName("Enriched")))));
+        }
+    }
+
+    private sealed class ResponseRecordingEnricher : IOpenApiSyntaxNodeEnricher<ClassDeclarationSyntax, IOpenApiResponse>
+    {
+        public List<string> Visited { get; } = [];
+
+        public ClassDeclarationSyntax Enrich(ClassDeclarationSyntax target,
+            OpenApiEnrichmentContext<IOpenApiResponse> context)
+        {
+            lock (Visited)
+            {
+                Visited.Add(target.Identifier.ValueText);
+            }
+
+            return target;
         }
     }
 

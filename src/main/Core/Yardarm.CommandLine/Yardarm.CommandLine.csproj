@@ -24,6 +24,13 @@
     -->
     <ServerGarbageCollection>true</ServerGarbageCollection>
 
+    <!--
+      Generation is a short-lived, Roslyn-heavy process. With Tiered PGO enabled, hot methods spend most of
+      the run in instrumented code and the process exits before the optimized code pays back that cost.
+      Disabling Tiered PGO makes SDK generation substantially faster.
+    -->
+    <TieredPGO>false</TieredPGO>
+
     <Description>Command-line tool to generate C# SDKs directly from OpenAPI 3 specifications using the Roslyn compiler.</Description>
     <PackageTags>$(PackageTags);Generator;CLI;dotnet-tool</PackageTags>
 

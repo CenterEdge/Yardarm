@@ -24,6 +24,7 @@ namespace Yardarm.Enrichment.Compilation
     public class FormatCompilationEnricher : ICompilationEnricher
     {
         private readonly YardarmGenerationSettings _settings;
+        private readonly FormattedSyntaxCache _cache;
         private readonly ILogger<FormatCompilationEnricher> _logger;
 
         public Type[] ExecuteAfter { get; } =
@@ -35,12 +36,15 @@ namespace Yardarm.Enrichment.Compilation
         ];
 
         public FormatCompilationEnricher(YardarmGenerationSettings settings,
+            FormattedSyntaxCache cache,
             ILogger<FormatCompilationEnricher> logger)
         {
             ArgumentNullException.ThrowIfNull(settings);
+            ArgumentNullException.ThrowIfNull(cache);
             ArgumentNullException.ThrowIfNull(logger);
 
             _settings = settings;
+            _cache = cache;
             _logger = logger;
         }
 
@@ -77,6 +81,7 @@ namespace Yardarm.Enrichment.Compilation
 
             // Process formatting in parallel, this gives a slight perf boost
 
+            int cacheHits = 0;
             var toRemove = new ConcurrentBag<SyntaxTree>();
             var toAdd = new ConcurrentBag<SyntaxTree>();
             await Parallel.ForEachAsync(treesToBeFormatted, cancellationToken,
@@ -91,11 +96,26 @@ namespace Yardarm.Enrichment.Compilation
                         return;
                     }
 
+                    // Most trees are identical for each target framework, so reuse the formatting from an earlier
+                    // target framework when the unformatted text matches
+                    string unformattedText = root.ToFullString();
+                    if (_cache.TryGet(unformattedText, out SyntaxNode? cachedRoot))
+                    {
+                        Interlocked.Increment(ref cacheHits);
+                        toRemove.Add(syntaxTree);
+                        toAdd.Add(syntaxTree.WithRootAndOptions(cachedRoot, syntaxTree.Options));
+                        return;
+                    }
+
                     Document document = project.AddDocument(Guid.NewGuid().ToString(), root);
 
                     document = await Formatter.FormatAsync(document, solution.Options, localCt);
 
                     SyntaxNode? newRoot = await document.GetSyntaxRootAsync(localCt);
+                    if (newRoot is not null)
+                    {
+                        _cache.Add(unformattedText, newRoot);
+                    }
 
                     if (newRoot is not null && newRoot != root)
                     {
@@ -112,7 +132,8 @@ namespace Yardarm.Enrichment.Compilation
             }
 
             stopwatch.Stop();
-            _logger.LogInformation("Sources formatted for embedding in {elapsed}ms", stopwatch.ElapsedMilliseconds);
+            _logger.LogInformation("Sources formatted for embedding in {elapsed}ms ({cacheHits} reused from another target framework)",
+                stopwatch.ElapsedMilliseconds, cacheHits);
 
             return target;
         }

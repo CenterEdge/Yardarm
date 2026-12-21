@@ -18,6 +18,7 @@ public static class CompilationEnricherServiceCollectionExtensions
                 .AddCompilationEnricher<SyntaxTreeCompilationEnricher>()
                 .AddCompilationEnricher<OpenApiCompilationEnricher>()
                 .AddCompilationEnricher<FormatCompilationEnricher>()
+                .AddSingleton<FormattedSyntaxCache>()
                 .AddTransient<ISyntaxTreeGenerator, IncludedFilesGenerator>()
                 .AddResourceFileEnricher<DefaultTypeSerializersEnricher>()
                 .AddResourceFileEnricher<DefaultLiteralConvertersEnricher>()

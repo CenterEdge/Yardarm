@@ -28,6 +28,9 @@ public class JsonDiscriminatorEnricher : IOpenApiSyntaxNodeEnricher<InterfaceDec
         TypeGeneratorRegistry = typeGeneratorRegistry;
     }
 
+    // Both implemented interfaces enrich IOpenApiSchema, so resolve the ambiguous default implementation.
+    Type IOpenApiSyntaxNodeEnricher.ElementType => typeof(IOpenApiSchema);
+
     public InterfaceDeclarationSyntax Enrich(InterfaceDeclarationSyntax target,
         OpenApiEnrichmentContext<IOpenApiSchema> context) =>
         SchemaHelper.IsPolymorphic(context.Element) && context.LocatedElement.IsJsonSchema

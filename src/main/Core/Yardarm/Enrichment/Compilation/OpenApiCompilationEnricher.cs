@@ -44,9 +44,7 @@ namespace Yardarm.Enrichment.Compilation
             _elementRegistry = elementRegistry;
             _enrichers = enrichers.ToArray();
             _annotationKinds = _enrichers
-                .SelectMany(p => p.GetType().GetInterfaces())
-                .Where(p => p.IsGenericType && p.GetGenericTypeDefinition() == typeof(IOpenApiSyntaxNodeEnricher<,>))
-                .Select(p => p.GetGenericArguments()[1].Name)
+                .Select(p => p.ElementType.Name)
                 .Distinct()
                 .ToArray();
         }

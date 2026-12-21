@@ -7,9 +7,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
-using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Formatting;
-using Microsoft.CodeAnalysis.Text;
 using Microsoft.Extensions.Logging;
 using Yardarm.Generation;
 
@@ -71,8 +69,8 @@ namespace Yardarm.Enrichment.Compilation
             workspace.TryApplyChanges(solution);
 
             // Exclude files with no path (won't be embedded)
-            // We skip included files, they should retain their original format. Trees which were parsed from text,
-            // such as resource files, are skipped below unless they were mutated by other enrichers.
+            // We skip included files, they should retain their original format. Resource files are skipped below
+            // unless they were mutated by other enrichers.
             IEnumerable<SyntaxTree> treesToBeFormatted = target.SyntaxTrees
                 .Where(static p => p.FilePath != "" && p.HasCompilationUnitRoot &&
                     string.IsNullOrEmpty(p.GetCompilationUnitRoot().GetIncludedFileNameAnnotation()));
@@ -86,31 +84,16 @@ namespace Yardarm.Enrichment.Compilation
                 {
                     SyntaxNode root = await syntaxTree.GetRootAsync(localCt);
 
-                    // Nodes created with SyntaxFactory carry elastic trivia, parsed text never does. A tree with no
-                    // elastic trivia was parsed from text and not mutated with generated syntax, so it is already
-                    // formatted as authored.
-                    IEnumerable<SyntaxTrivia> elasticTrivia = root.GetAnnotatedTrivia(SyntaxAnnotation.ElasticAnnotation);
-
-                    List<TextSpan>? spans = null;
-                    if (root is CompilationUnitSyntax compilationUnit && compilationUnit.GetResourceNameAnnotation() is not null)
+                    if (ParsedSourceTexts.Contains(root))
                     {
-                        // Resource files were parsed from formatted text, only format around the mutations
-                        spans = GetElasticSpans(elasticTrivia);
-                        if (spans.Count == 0)
-                        {
-                            return;
-                        }
-                    }
-                    else if (!elasticTrivia.Any())
-                    {
+                        // The tree still has the root it was parsed with, so it was not mutated and is already
+                        // formatted as authored. Any mutation produces a new root.
                         return;
                     }
 
                     Document document = project.AddDocument(Guid.NewGuid().ToString(), root);
 
-                    document = spans is not null
-                        ? await Formatter.FormatAsync(document, spans, solution.Options, localCt)
-                        : await Formatter.FormatAsync(document, solution.Options, localCt);
+                    document = await Formatter.FormatAsync(document, solution.Options, localCt);
 
                     SyntaxNode? newRoot = await document.GetSyntaxRootAsync(localCt);
 
@@ -132,43 +115,6 @@ namespace Yardarm.Enrichment.Compilation
             _logger.LogInformation("Sources formatted for embedding in {elapsed}ms", stopwatch.ElapsedMilliseconds);
 
             return target;
-        }
-
-        private static List<TextSpan> GetElasticSpans(IEnumerable<SyntaxTrivia> elasticTrivia)
-        {
-            // Format the smallest enclosing statement or member so indentation is computed in context
-            var enclosingNodes = new HashSet<SyntaxNode>();
-            var spans = new List<TextSpan>();
-            foreach (SyntaxTrivia trivia in elasticTrivia)
-            {
-                SyntaxNode? node = trivia.Token.Parent;
-                if (node is null)
-                {
-                    continue;
-                }
-
-                SyntaxNode enclosing = node.AncestorsAndSelf()
-                    .FirstOrDefault(static p => p is StatementSyntax or MemberDeclarationSyntax or UsingDirectiveSyntax)
-                    ?? node;
-
-                if (!enclosingNodes.Add(enclosing))
-                {
-                    // Already formatting this node for another elastic trivia
-                    continue;
-                }
-
-                // Include the neighboring tokens so the whitespace on either side of the node is formatted too
-                SyntaxToken first = enclosing.GetFirstToken();
-                SyntaxToken previous = first.GetPreviousToken();
-                SyntaxToken last = enclosing.GetLastToken();
-                SyntaxToken next = last.GetNextToken();
-
-                spans.Add(TextSpan.FromBounds(
-                    previous.RawKind != 0 ? previous.SpanStart : enclosing.FullSpan.Start,
-                    next.RawKind != 0 ? next.Span.End : enclosing.FullSpan.End));
-            }
-
-            return spans;
         }
     }
 }

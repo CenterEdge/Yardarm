@@ -81,6 +81,8 @@ namespace Yardarm.Enrichment.Compilation
 
             // Process formatting in parallel, this gives a slight perf boost
 
+            // The cache only helps when there are multiple target frameworks, skip its overhead otherwise
+            bool useCache = _settings.TargetFrameworkMonikers.Length > 1;
             int cacheHits = 0;
             var toRemove = new ConcurrentBag<SyntaxTree>();
             var toAdd = new ConcurrentBag<SyntaxTree>();
@@ -98,8 +100,8 @@ namespace Yardarm.Enrichment.Compilation
 
                     // Most trees are identical for each target framework, so reuse the formatting from an earlier
                     // target framework when the unformatted text matches
-                    string unformattedText = root.ToFullString();
-                    if (_cache.TryGet(unformattedText, out SyntaxNode? cachedRoot))
+                    string? unformattedText = useCache ? root.ToFullString() : null;
+                    if (unformattedText is not null && _cache.TryGet(unformattedText, out SyntaxNode? cachedRoot))
                     {
                         Interlocked.Increment(ref cacheHits);
                         toRemove.Add(syntaxTree);
@@ -112,7 +114,7 @@ namespace Yardarm.Enrichment.Compilation
                     document = await Formatter.FormatAsync(document, solution.Options, localCt);
 
                     SyntaxNode? newRoot = await document.GetSyntaxRootAsync(localCt);
-                    if (newRoot is not null)
+                    if (unformattedText is not null && newRoot is not null)
                     {
                         _cache.Add(unformattedText, newRoot);
                     }
@@ -132,8 +134,15 @@ namespace Yardarm.Enrichment.Compilation
             }
 
             stopwatch.Stop();
-            _logger.LogInformation("Sources formatted for embedding in {elapsed}ms ({cacheHits} reused from another target framework)",
-                stopwatch.ElapsedMilliseconds, cacheHits);
+            if (useCache)
+            {
+                _logger.LogInformation("Sources formatted for embedding in {elapsed}ms ({cacheHits} reused from another target framework)",
+                    stopwatch.ElapsedMilliseconds, cacheHits);
+            }
+            else
+            {
+                _logger.LogInformation("Sources formatted for embedding in {elapsed}ms", stopwatch.ElapsedMilliseconds);
+            }
 
             return target;
         }

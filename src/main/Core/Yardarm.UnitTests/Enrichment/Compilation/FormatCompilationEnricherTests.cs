@@ -1,4 +1,4 @@
-using System.Collections.Immutable;
+﻿using System.Collections.Immutable;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.CodeAnalysis;
@@ -45,13 +45,20 @@ public class FormatCompilationEnricherTests
     {
         var cache = new FormattedSyntaxCache();
         FormatCompilationEnricher sut = CreateEnricher(cache);
+        var firstFrameworkAnnotation = new SyntaxAnnotation("FirstFramework");
 
-        CSharpCompilation first = await sut.EnrichAsync(CreateCompilation(PlainSource, hasSymbol: false),
+        CSharpCompilation firstInput = CreateCompilation(PlainSource, hasSymbol: false);
+        SyntaxTree firstTree = firstInput.SyntaxTrees.Single();
+        firstInput = firstInput.ReplaceSyntaxTree(firstTree,
+            firstTree.WithRootAndOptions(firstTree.GetRoot().WithAdditionalAnnotations(firstFrameworkAnnotation),
+                firstTree.Options));
+
+        await sut.EnrichAsync(firstInput, TestContext.Current.CancellationToken);
+        CSharpCompilation result = await sut.EnrichAsync(CreateCompilation(PlainSource, hasSymbol: true),
             TestContext.Current.CancellationToken);
 
-        Assert.True(cache.TryGet(PlainSource, out var cachedRoot));
-        Assert.Equal(first.SyntaxTrees.Single().GetRoot(TestContext.Current.CancellationToken).ToFullString(),
-            cachedRoot.ToFullString());
+        // The second input has no annotation, so it is only present if the root formatted for the first input was reused
+        Assert.True(result.SyntaxTrees.Single().GetRoot().HasAnnotation(firstFrameworkAnnotation));
     }
 
     [Fact]

@@ -3,6 +3,8 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.CodeAnalysis;
@@ -23,6 +25,12 @@ namespace Yardarm.Enrichment.Compilation
         private readonly ConcurrentBag<SyntaxTree> _toRemove = [];
         private readonly ConcurrentBag<SyntaxTree> _toAdd = [];
 
+        // Index of annotated nodes by annotation kind for each syntax tree instance. Building this requires a
+        // single walk of the tree, rather than one walk per enricher. Trees which are not modified by an enricher
+        // retain the same instance and therefore reuse the index for subsequent enrichers.
+        private readonly ConditionalWeakTable<SyntaxTree, Dictionary<string, List<SyntaxNode>>> _annotationIndex = new();
+        private readonly string[] _annotationKinds;
+
         public Type[] ExecuteAfter { get; } =
         [
             typeof(ResourceFileCompilationEnricher),
@@ -36,6 +44,11 @@ namespace Yardarm.Enrichment.Compilation
 
             _elementRegistry = elementRegistry;
             _enrichers = enrichers.ToArray();
+            _annotationKinds = _enrichers
+                .SelectMany(p => p.ElementTypes)
+                .Select(p => p.Name)
+                .Distinct()
+                .ToArray();
         }
 
         public ValueTask<CSharpCompilation> EnrichAsync(CSharpCompilation target,
@@ -99,10 +112,17 @@ namespace Yardarm.Enrichment.Compilation
             where TSyntaxNode : SyntaxNode
             where TElement : IOpenApiElement
         {
+            if (!_annotationIndex.GetValue(syntaxTree, BuildAnnotationIndex)
+                .TryGetValue(typeof(TElement).Name, out List<SyntaxNode>? annotatedNodes))
+            {
+                // No nodes in this tree have the annotation
+                return syntaxTree;
+            }
+
             var rootNode = syntaxTree.GetRoot();
 
             var newRootNode = rootNode.ReplaceNodes(
-                rootNode.GetAnnotatedNodes(typeof(TElement).Name).OfType<TSyntaxNode>(),
+                annotatedNodes.OfType<TSyntaxNode>(),
                 (originalNode, node) =>
                 {
                     var schema = node.GetElementAnnotation<TElement>(_elementRegistry);
@@ -115,6 +135,32 @@ namespace Yardarm.Enrichment.Compilation
             return rootNode != newRootNode
                 ? syntaxTree.WithRootAndOptions(newRootNode, syntaxTree.Options)
                 : syntaxTree;
+        }
+
+        // Walks the tree once, collecting nodes for every annotation kind used by an enricher. Nodes are collected
+        // in document order, matching the order returned by SyntaxNode.GetAnnotatedNodes.
+        private Dictionary<string, List<SyntaxNode>> BuildAnnotationIndex(SyntaxTree syntaxTree)
+        {
+            var index = new Dictionary<string, List<SyntaxNode>>();
+            foreach (SyntaxNode node in syntaxTree.GetRoot().DescendantNodesAndSelf(static n => n.ContainsAnnotations))
+            {
+                if (!node.HasAnnotations(_annotationKinds))
+                {
+                    continue;
+                }
+
+                foreach (string kind in _annotationKinds)
+                {
+                    if (node.HasAnnotations(kind))
+                    {
+                        ref List<SyntaxNode>? list = ref CollectionsMarshal.GetValueRefOrAddDefault(index, kind, out _);
+                        list ??= [];
+                        list.Add(node);
+                    }
+                }
+            }
+
+            return index;
         }
     }
 }

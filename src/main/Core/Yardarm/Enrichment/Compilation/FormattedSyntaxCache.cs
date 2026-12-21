@@ -1,4 +1,4 @@
-using System.Collections.Concurrent;
+﻿using System.Collections.Concurrent;
 using System.Diagnostics.CodeAnalysis;
 using Microsoft.CodeAnalysis;
 
@@ -12,6 +12,10 @@ namespace Yardarm.Enrichment.Compilation;
 /// A cache hit returns the formatted root from the earlier target framework, including its annotations. Element
 /// annotations remain valid because the <see cref="Spec.IOpenApiElementRegistry"/> is shared by all target
 /// frameworks and keeps every registered element, and identical text implies the same generated elements.
+/// <para>
+/// Trees which contain <c>#if</c> directives must not be cached. Identical text parses with different active
+/// branches for each target framework, and reusing the root does not reparse it.
+/// </para>
 /// </remarks>
 public sealed class FormattedSyntaxCache
 {

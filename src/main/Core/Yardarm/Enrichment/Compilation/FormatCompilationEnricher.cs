@@ -99,8 +99,9 @@ namespace Yardarm.Enrichment.Compilation
                     }
 
                     // Most trees are identical for each target framework, so reuse the formatting from an earlier
-                    // target framework when the unformatted text matches
-                    string? unformattedText = useCache ? root.ToFullString() : null;
+                    // target framework when the unformatted text matches. Trees with #if directives are excluded,
+                    // identical text parses with different active branches for each target framework.
+                    string? unformattedText = useCache && !HasConditionalDirectives(root) ? root.ToFullString() : null;
                     if (unformattedText is not null && _cache.TryGet(unformattedText, out SyntaxNode? cachedRoot))
                     {
                         Interlocked.Increment(ref cacheHits);
@@ -146,5 +147,10 @@ namespace Yardarm.Enrichment.Compilation
 
             return target;
         }
+
+        private static bool HasConditionalDirectives(SyntaxNode root) =>
+            root.ContainsDirectives
+            && root is CSharpSyntaxNode csharpRoot
+            && csharpRoot.GetFirstDirective(static directive => directive.IsKind(SyntaxKind.IfDirectiveTrivia)) is not null;
     }
 }

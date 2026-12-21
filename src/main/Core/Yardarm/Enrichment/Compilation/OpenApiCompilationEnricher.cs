@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.CodeAnalysis;
@@ -152,12 +153,8 @@ namespace Yardarm.Enrichment.Compilation
                 {
                     if (node.HasAnnotations(kind))
                     {
-                        if (!index.TryGetValue(kind, out List<SyntaxNode>? list))
-                        {
-                            list = [];
-                            index.Add(kind, list);
-                        }
-
+                        ref List<SyntaxNode>? list = ref CollectionsMarshal.GetValueRefOrAddDefault(index, kind, out _);
+                        list ??= [];
                         list.Add(node);
                     }
                 }

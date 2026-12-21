@@ -19,6 +19,7 @@ using NuGet.Frameworks;
 using NuGet.ProjectModel;
 using Yardarm.Enrichment;
 using Yardarm.Enrichment.Compilation;
+using Yardarm.Generation;
 using Yardarm.Packaging;
 using Yardarm.Packaging.Internal;
 
@@ -205,8 +206,19 @@ namespace Yardarm
             await Parallel.ForEachAsync(syntaxTrees, cancellationToken,
                 async (syntaxTree, localCt) =>
                 {
-                    var content = (await syntaxTree.GetRootAsync(localCt))
-                        .GetText(Encoding.UTF8, SourceHashAlgorithm.Sha1);
+                    SourceText content;
+                    if (syntaxTree.TryGetText(out SourceText? existingText) && IsEmbeddable(existingText))
+                    {
+                        // The tree still holds the text it was parsed from, such as source generator output
+                        content = existingText;
+                    }
+                    else
+                    {
+                        SyntaxNode root = await syntaxTree.GetRootAsync(localCt);
+                        content = ParsedSourceTexts.TryGet(root, out SourceText? parsedText) && IsEmbeddable(parsedText)
+                            ? parsedText
+                            : root.GetText(Encoding.UTF8, SourceHashAlgorithm.Sha1);
+                    }
 
                     if (content.CanBeEmbedded)
                     {
@@ -216,6 +228,9 @@ namespace Yardarm
 
             return result;
         }
+
+        private static bool IsEmbeddable(SourceText text) =>
+            text.CanBeEmbedded && text.ChecksumAlgorithm == SourceHashAlgorithm.Sha1;
 
         private void PackNuGet(List<YardarmCompilationResult> results)
         {

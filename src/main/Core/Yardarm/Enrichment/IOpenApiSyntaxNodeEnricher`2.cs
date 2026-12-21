@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Microsoft.OpenApi;
 using Microsoft.CodeAnalysis;
 using Yardarm.Spec;
@@ -9,6 +10,8 @@ namespace Yardarm.Enrichment
         where TSyntaxNode : SyntaxNode
         where TElement : IOpenApiElement
     {
-        Type IOpenApiSyntaxNodeEnricher.ElementType => typeof(TElement);
+        private static readonly Type[] s_elementTypes = [typeof(TElement)];
+
+        IReadOnlyList<Type> IOpenApiSyntaxNodeEnricher.ElementTypes => s_elementTypes;
     }
 }

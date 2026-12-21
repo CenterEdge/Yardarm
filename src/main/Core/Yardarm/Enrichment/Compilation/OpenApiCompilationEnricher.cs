@@ -44,7 +44,8 @@ namespace Yardarm.Enrichment.Compilation
             _elementRegistry = elementRegistry;
             _enrichers = enrichers.ToArray();
             _annotationKinds = _enrichers
-                .Select(p => p.ElementType.Name)
+                .SelectMany(p => p.ElementTypes)
+                .Select(p => p.Name)
                 .Distinct()
                 .ToArray();
         }

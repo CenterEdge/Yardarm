@@ -102,6 +102,26 @@ public class OpenApiCompilationEnricherTests
         Assert.Equal(["ResponseOnly", "Both"], responseEnricher.Visited);
     }
 
+    [Fact]
+    public async Task EnrichAsync_EnricherWithMultipleElementTypes_ReceivesNodesForEachElementType()
+    {
+        (IOpenApiElementRegistry registry, ILocatedOpenApiElement<IOpenApiSchema> schema,
+            ILocatedOpenApiElement<IOpenApiResponse> response) = await CreateRegistryWithResponseAsync();
+
+        SyntaxTree tree = CreateTree(
+            CreateClass("SchemaOnly").AddElementAnnotation(schema, registry),
+            CreateClass("ResponseOnly").AddElementAnnotation(response, registry));
+        var compilation = CSharpCompilation.Create("Test", [tree]);
+
+        var enricher = new SchemaAndResponseRecordingEnricher();
+        var sut = new OpenApiCompilationEnricher(registry, [enricher]);
+
+        await sut.EnrichAsync(compilation, TestContext.Current.CancellationToken);
+
+        Assert.Equal(["SchemaOnly"], enricher.SchemaVisited);
+        Assert.Equal(["ResponseOnly"], enricher.ResponseVisited);
+    }
+
     private static async Task<(IOpenApiElementRegistry, ILocatedOpenApiElement<IOpenApiSchema>)> CreateRegistryAsync()
     {
         (IOpenApiElementRegistry registry, ILocatedOpenApiElement<IOpenApiSchema> schema, _) =
@@ -167,6 +187,39 @@ public class OpenApiCompilationEnricherTests
             lock (Visited)
             {
                 Visited.Add(target.Identifier.ValueText);
+            }
+
+            return target;
+        }
+    }
+
+    private sealed class SchemaAndResponseRecordingEnricher :
+        IOpenApiSyntaxNodeEnricher<ClassDeclarationSyntax, IOpenApiSchema>,
+        IOpenApiSyntaxNodeEnricher<ClassDeclarationSyntax, IOpenApiResponse>
+    {
+        public List<string> SchemaVisited { get; } = [];
+
+        public List<string> ResponseVisited { get; } = [];
+
+        IReadOnlyList<Type> IOpenApiSyntaxNodeEnricher.ElementTypes { get; } = [typeof(IOpenApiSchema), typeof(IOpenApiResponse)];
+
+        public ClassDeclarationSyntax Enrich(ClassDeclarationSyntax target,
+            OpenApiEnrichmentContext<IOpenApiSchema> context)
+        {
+            lock (SchemaVisited)
+            {
+                SchemaVisited.Add(target.Identifier.ValueText);
+            }
+
+            return target;
+        }
+
+        public ClassDeclarationSyntax Enrich(ClassDeclarationSyntax target,
+            OpenApiEnrichmentContext<IOpenApiResponse> context)
+        {
+            lock (ResponseVisited)
+            {
+                ResponseVisited.Add(target.Identifier.ValueText);
             }
 
             return target;

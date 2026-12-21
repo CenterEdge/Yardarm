@@ -142,7 +142,7 @@ namespace Yardarm.Enrichment.Compilation
         private Dictionary<string, List<SyntaxNode>> BuildAnnotationIndex(SyntaxTree syntaxTree)
         {
             var index = new Dictionary<string, List<SyntaxNode>>();
-            foreach (SyntaxNode node in syntaxTree.GetRoot().DescendantNodesAndSelf(static n => n.ContainsAnnotations, descendIntoTrivia: true))
+            foreach (SyntaxNode node in syntaxTree.GetRoot().DescendantNodesAndSelf(static n => n.ContainsAnnotations))
             {
                 if (!node.HasAnnotations(_annotationKinds))
                 {

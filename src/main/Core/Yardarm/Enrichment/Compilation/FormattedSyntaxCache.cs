@@ -17,7 +17,7 @@ public sealed class FormattedSyntaxCache
 {
     private readonly ConcurrentDictionary<string, SyntaxNode> _formattedRoots = new();
 
-    public void Add(string unformattedText, SyntaxNode formattedRoot) =>
+    public bool TryAdd(string unformattedText, SyntaxNode formattedRoot) =>
         _formattedRoots.TryAdd(unformattedText, formattedRoot);
 
     public bool TryGet(string unformattedText, [NotNullWhen(true)] out SyntaxNode? formattedRoot) =>

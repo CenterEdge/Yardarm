@@ -116,7 +116,7 @@ namespace Yardarm.Enrichment.Compilation
                     SyntaxNode? newRoot = await document.GetSyntaxRootAsync(localCt);
                     if (unformattedText is not null && newRoot is not null)
                     {
-                        _cache.Add(unformattedText, newRoot);
+                        _cache.TryAdd(unformattedText, newRoot);
                     }
 
                     if (newRoot is not null && newRoot != root)

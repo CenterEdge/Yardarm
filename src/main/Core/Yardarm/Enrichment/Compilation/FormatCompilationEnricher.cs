@@ -69,8 +69,8 @@ namespace Yardarm.Enrichment.Compilation
             workspace.TryApplyChanges(solution);
 
             // Exclude files with no path (won't be embedded)
-            // We still format resource files, which are typically already formatted, because they may have
-            // been mutated by other enrichers. We skip included files, they should retain their original format.
+            // We skip included files, they should retain their original format. Resource files are skipped below
+            // unless they were mutated by other enrichers.
             IEnumerable<SyntaxTree> treesToBeFormatted = target.SyntaxTrees
                 .Where(static p => p.FilePath != "" && p.HasCompilationUnitRoot &&
                     string.IsNullOrEmpty(p.GetCompilationUnitRoot().GetIncludedFileNameAnnotation()));
@@ -83,6 +83,13 @@ namespace Yardarm.Enrichment.Compilation
                 async (syntaxTree, localCt) =>
                 {
                     SyntaxNode root = await syntaxTree.GetRootAsync(localCt);
+
+                    if (ParsedSourceTexts.Contains(root))
+                    {
+                        // The tree still has the root it was parsed with, so it was not mutated and is already
+                        // formatted as authored. Any mutation produces a new root.
+                        return;
+                    }
 
                     Document document = project.AddDocument(Guid.NewGuid().ToString(), root);
 

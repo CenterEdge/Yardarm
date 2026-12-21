@@ -126,6 +126,10 @@ namespace Yardarm.Generation
                     .AddResourceNameAnnotation(resourceName),
                 syntaxTree.Options);
 
+            // Remember the parsed root and its source text. While the tree keeps this root it is unmodified, so it needs
+            // no formatting and the source text may be embedded without serializing the tree.
+            ParsedSourceTexts.AddOrUpdate(syntaxTree.GetRoot(), sourceText);
+
             return syntaxTree;
         }
 

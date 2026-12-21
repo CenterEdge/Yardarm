@@ -72,6 +72,30 @@ public class FormatCompilationEnricherTests
         Assert.False(cache.TryGet(ConditionalSource, out _));
     }
 
+    [Fact]
+    public void TryAdd_RootWithConditionalDirectives_ReturnsFalse()
+    {
+        var cache = new FormattedSyntaxCache();
+        SyntaxNode root = CSharpSyntaxTree.ParseText(ConditionalSource).GetRoot();
+
+        bool result = cache.TryAdd(ConditionalSource, root);
+
+        Assert.False(result);
+        Assert.False(cache.TryGet(ConditionalSource, out _));
+    }
+
+    [Fact]
+    public void TryAdd_RootWithoutConditionalDirectives_ReturnsTrue()
+    {
+        var cache = new FormattedSyntaxCache();
+        SyntaxNode root = CSharpSyntaxTree.ParseText(PlainSource).GetRoot();
+
+        bool result = cache.TryAdd(PlainSource, root);
+
+        Assert.True(result);
+        Assert.True(cache.TryGet(PlainSource, out _));
+    }
+
     private static FormatCompilationEnricher CreateEnricher(FormattedSyntaxCache cache)
     {
         var settings = new YardarmGenerationSettings("Test")

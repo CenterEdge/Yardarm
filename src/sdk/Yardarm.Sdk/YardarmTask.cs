@@ -17,7 +17,14 @@ namespace Yardarm.Build.Tasks
         [GeneratedRegex(@"^\[(\w+)\] (.+)")]
         private static partial Regex ErrorRegex { get; }
 
-        protected override string GenerateFullPathToTool() => ToolName;
+        /// <summary>
+        /// Full path of the dotnet host to launch the tool with, normally from DOTNET_HOST_PATH. When empty, "dotnet" is
+        /// resolved from PATH.
+        /// </summary>
+        public string? DotnetHostPath { get; set; }
+
+        protected override string GenerateFullPathToTool() =>
+            string.IsNullOrEmpty(DotnetHostPath) ? ToolName : DotnetHostPath!;
 
         protected override string ToolName => "dotnet";
 

@@ -75,6 +75,9 @@
     The bundled portable payload is used instead when:
     - YardarmReadyToRun is false;
     - the machine's RID has no RID-specific package;
+    - the dotnet installation has no release runtime with the tool's major version, so the ReadyToRun code would not
+      be used (the tool rolls forward to a newer runtime, where it is JIT compiled like the portable payload);
+    - DOTNET_ROLL_FORWARD is LatestMajor, which also moves the tool to a newer runtime;
     - YardarmToolPath was set explicitly;
     - the SDK was not loaded from a package (no YardarmSdkVersion);
     - the package hasn't been restored yet, such as while collecting dependencies during the first restore.
@@ -85,8 +88,26 @@
 
     <_YardarmReadyToRunRid Condition=" '$(NETCoreSdkRuntimeIdentifier)' != '' And $([System.String]::Copy(';$(YardarmReadyToRunRuntimeIdentifiers);').Contains(';$(NETCoreSdkRuntimeIdentifier);')) ">$(NETCoreSdkRuntimeIdentifier)</_YardarmReadyToRunRid>
 
+    <!--
+      The dotnet host that runs the tool. The tasks launch this host, so the runtime check below inspects the same
+      installation that runs the tool. DOTNET_HOST_PATH is set by the dotnet CLI and Visual Studio.
+    -->
+    <_YardarmDotnetHostPath Condition=" '$(_YardarmDotnetHostPath)' == '' ">$(DOTNET_HOST_PATH)</_YardarmDotnetHostPath>
+    <_YardarmDotnetRoot Condition=" '$(_YardarmDotnetHostPath)' != '' ">$([System.IO.Path]::GetDirectoryName('$(_YardarmDotnetHostPath)'))</_YardarmDotnetRoot>
+    <_YardarmDotnetRoot Condition=" '$(_YardarmDotnetRoot)' == '' ">$(NetCoreRoot)</_YardarmDotnetRoot>
+
+    <!--
+      Look for a release runtime with the tool's major version. The tool rolls forward by major version, and the host
+      does not roll forward to a prerelease runtime by default.
+    -->
+    <_YardarmToolRuntimeMajor>$([System.Version]::Parse($([MSBuild]::GetTargetFrameworkVersion('$(_YardarmToolTargetFramework)'))).Major)</_YardarmToolRuntimeMajor>
+    <_YardarmSharedFrameworkDir Condition=" '$(_YardarmDotnetRoot)' != '' ">$([MSBuild]::EnsureTrailingSlash('$(_YardarmDotnetRoot)'))shared$([System.IO.Path]::DirectorySeparatorChar)Microsoft.NETCore.App</_YardarmSharedFrameworkDir>
+    <_YardarmInstalledToolRuntimes Condition=" '$(_YardarmSharedFrameworkDir)' != '' And Exists('$(_YardarmSharedFrameworkDir)') ">$([System.String]::Join(';', $([System.IO.Directory]::GetDirectories('$(_YardarmSharedFrameworkDir)', '$(_YardarmToolRuntimeMajor).*'))))</_YardarmInstalledToolRuntimes>
+    <!-- Computed as a property first: the regular expression does not evaluate correctly inside a condition -->
+    <_YardarmToolRuntimeInstalled>$([System.Text.RegularExpressions.Regex]::IsMatch('$(_YardarmInstalledToolRuntimes);', '[\\/]$(_YardarmToolRuntimeMajor)\.[0-9]+\.[0-9]+;'))</_YardarmToolRuntimeInstalled>
+
     <_YardarmUseReadyToRun>false</_YardarmUseReadyToRun>
-    <_YardarmUseReadyToRun Condition=" '$(YardarmReadyToRun)' == 'true' And '$(YardarmSdkVersion)' != '' And '$(_YardarmReadyToRunRid)' != '' And '$(YardarmToolPath)' == '$(_YardarmBundledToolPath)' ">true</_YardarmUseReadyToRun>
+    <_YardarmUseReadyToRun Condition=" '$(YardarmReadyToRun)' == 'true' And '$(YardarmSdkVersion)' != '' And '$(_YardarmReadyToRunRid)' != '' And '$(YardarmToolPath)' == '$(_YardarmBundledToolPath)' And '$(_YardarmToolRuntimeInstalled)' == 'true' And '$(DOTNET_ROLL_FORWARD)' != 'LatestMajor' ">true</_YardarmUseReadyToRun>
   </PropertyGroup>
 
   <PropertyGroup Condition=" '$(_YardarmUseReadyToRun)' == 'true' ">
@@ -189,6 +210,7 @@
           Returns="@(PackageReference);@(PackageDownload)">
     <YardarmCollectDependencies
       YardarmToolPath="$(YardarmToolPath)"
+      DotnetHostPath="$(_YardarmDotnetHostPath)"
       AssemblyName="$(AssemblyName)"
       RootNamespace="$(RootNamespace)"
       TargetFramework="$(TargetFramework)"
@@ -252,6 +274,7 @@
 
     <YardarmGenerate
       YardarmToolPath="$(YardarmToolPath)"
+      DotnetHostPath="$(_YardarmDotnetHostPath)"
       AssemblyName="$(AssemblyName)"
       RootNamespace="$(RootNamespace)"
       TargetFramework="$(TargetFramework)"

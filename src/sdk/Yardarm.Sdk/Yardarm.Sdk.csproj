@@ -54,6 +54,7 @@
 &lt;Project&gt;
   &lt;PropertyGroup&gt;
     &lt;YardarmSdkVersion&gt;$(PackageVersion)&lt;/YardarmSdkVersion&gt;
+    &lt;_YardarmToolTargetFramework&gt;$(YardarmTargetFramework)&lt;/_YardarmToolTargetFramework&gt;
   &lt;/PropertyGroup&gt;
 &lt;/Project&gt;
       </_SdkVersionPropsContent>

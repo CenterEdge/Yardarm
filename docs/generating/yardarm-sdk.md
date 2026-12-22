@@ -23,6 +23,13 @@ managed much like any other C# project.
 - A .NET 10 or later runtime. Yardarm SDK runs its bundled command-line generator with the installed .NET
   runtime, and supports Windows, Linux, and macOS on x64 and ARM64.
 
+On `win-x64`, `win-arm64`, `linux-x64`, `linux-arm64`, `osx-x64` and `osx-arm64`, restore also downloads the
+`Yardarm.CommandLine.<rid>` package for the build machine, at the same version as the SDK, and runs that
+ReadyToRun build of the generator for faster generation. Your package sources must be able to supply it, the same
+way they supply `Yardarm.Sdk`. Other platforms, and builds before that package is restored, use the bundled portable
+generator. Set `<YardarmReadyToRun>false</YardarmReadyToRun>` to skip the download and always use the bundled
+generator, for example when building offline.
+
 ## Example Project
 
 Create the below as a `.csproj` file and include a `.yaml` or `.json` OpenAPI specification

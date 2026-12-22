@@ -5,14 +5,21 @@
     <MSBuildAllProjects Condition=" '$(MSBuildVersion)' == '' Or '$(MSBuildVersion)' &lt; '16.0' ">$(MSBuildAllProjects);$(MSBuildThisFileFullPath)</MSBuildAllProjects>
 
     <UsingYardarmSdk>true</UsingYardarmSdk>
-
-    <YardarmToolPath Condition=" '$(YardarmToolPath)' == '' ">$(MSBuildThisFileDirectory)..\tools\net10.0\any\yardarm\</YardarmToolPath>
-    <YardarmTaskBasePath Condition=" '$(YardarmTaskBasePath)' == '' ">$(MSBuildThisFileDirectory)..\tasks\net10.0\</YardarmTaskBasePath>
   </PropertyGroup>
 
   <!-- Include the SdkVersion.props file if it exists. This is generated dynamically at pack time. -->
   <Import Project="$(MSBuildThisFileDirectory)SdkVersion.props"
           Condition="Exists('$(MSBuildThisFileDirectory)SdkVersion.props')" />
+
+  <PropertyGroup>
+    <_YardarmToolTargetFramework Condition=" '$(_YardarmToolTargetFramework)' == '' ">net10.0</_YardarmToolTargetFramework>
+
+    <!-- Portable command-line payload bundled in this package, which runs on any platform. -->
+    <_YardarmBundledToolPath>$(MSBuildThisFileDirectory)..\tools\$(_YardarmToolTargetFramework)\any\yardarm\</_YardarmBundledToolPath>
+
+    <YardarmToolPath Condition=" '$(YardarmToolPath)' == '' ">$(_YardarmBundledToolPath)</YardarmToolPath>
+    <YardarmTaskBasePath Condition=" '$(YardarmTaskBasePath)' == '' ">$(MSBuildThisFileDirectory)..\tasks\net10.0\</YardarmTaskBasePath>
+  </PropertyGroup>
 
   <Import Project="$(CustomBeforeYardarmProps)" Condition=" '$(CustomBeforeYardarmProps)' != '' And Exists('$(CustomBeforeYardarmProps)') " />
 

@@ -67,6 +67,39 @@
   </ItemGroup>
 
   <!--
+    Use a ReadyToRun build of the command-line tool when one is published for the machine's runtime identifier.
+    The RID-specific package of the Yardarm.CommandLine dotnet tool, at exactly the version of this SDK, is downloaded
+    during restore with PackageDownload, so only the payload for this machine is downloaded. PackageDownload items
+    don't flow to the generated package's dependencies or to the compilation references.
+
+    The bundled portable payload is used instead when:
+    - YardarmReadyToRun is false;
+    - the machine's RID has no RID-specific package;
+    - YardarmToolPath was set explicitly;
+    - the SDK was not loaded from a package (no YardarmSdkVersion);
+    - the package hasn't been restored yet, such as while collecting dependencies during the first restore.
+  -->
+  <PropertyGroup>
+    <YardarmReadyToRun Condition=" '$(YardarmReadyToRun)' == '' ">true</YardarmReadyToRun>
+    <YardarmReadyToRunRuntimeIdentifiers Condition=" '$(YardarmReadyToRunRuntimeIdentifiers)' == '' ">win-x64;win-arm64;linux-x64;linux-arm64;osx-x64;osx-arm64</YardarmReadyToRunRuntimeIdentifiers>
+
+    <_YardarmReadyToRunRid Condition=" '$(NETCoreSdkRuntimeIdentifier)' != '' And $([System.String]::Copy(';$(YardarmReadyToRunRuntimeIdentifiers);').Contains(';$(NETCoreSdkRuntimeIdentifier);')) ">$(NETCoreSdkRuntimeIdentifier)</_YardarmReadyToRunRid>
+
+    <_YardarmUseReadyToRun>false</_YardarmUseReadyToRun>
+    <_YardarmUseReadyToRun Condition=" '$(YardarmReadyToRun)' == 'true' And '$(YardarmSdkVersion)' != '' And '$(_YardarmReadyToRunRid)' != '' And '$(YardarmToolPath)' == '$(_YardarmBundledToolPath)' ">true</_YardarmUseReadyToRun>
+  </PropertyGroup>
+
+  <PropertyGroup Condition=" '$(_YardarmUseReadyToRun)' == 'true' ">
+    <_YardarmReadyToRunPackageId>Yardarm.CommandLine.$(_YardarmReadyToRunRid)</_YardarmReadyToRunPackageId>
+    <_YardarmReadyToRunToolPath Condition=" '$(NuGetPackageRoot)' != '' ">$([MSBuild]::EnsureTrailingSlash('$(NuGetPackageRoot)'))$(_YardarmReadyToRunPackageId.ToLowerInvariant())\$(YardarmSdkVersion.ToLowerInvariant())\tools\$(_YardarmToolTargetFramework)\$(_YardarmReadyToRunRid)\</_YardarmReadyToRunToolPath>
+    <YardarmToolPath Condition=" '$(_YardarmReadyToRunToolPath)' != '' And Exists('$(_YardarmReadyToRunToolPath)Yardarm.CommandLine.dll') ">$(_YardarmReadyToRunToolPath)</YardarmToolPath>
+  </PropertyGroup>
+
+  <ItemGroup Condition=" '$(_YardarmUseReadyToRun)' == 'true' ">
+    <PackageDownload Include="$(_YardarmReadyToRunPackageId)" Version="[$(YardarmSdkVersion)]" />
+  </ItemGroup>
+
+  <!--
     Add the JSON tool of choice as an extension, if any.
   -->
   <ItemGroup>

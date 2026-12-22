@@ -102,7 +102,11 @@
     Add default items. Put this after Microsoft.NET.Sdk.props so we can remove the OpenApiSpec files from None.
   -->
   <ItemGroup Condition=" '$(EnableDefaultItems)' == 'true' ">
-    <OpenApiSpec Include="**/*.json;**/*.yaml;**/*.yml" Exclude="$(DefaultItemExcludes);$(DefaultExcludesInProjectFolder)" Condition=" '$(EnableDefaultOpenApiItems)' == 'true' " />
+    <!--
+      NuGet lock files are JSON but never an OpenAPI spec. Exclude the names NuGet uses by default, and NuGetLockFilePath
+      when it is set. Items are evaluated after all properties, so NuGetLockFilePath may be set later in the project.
+    -->
+    <OpenApiSpec Include="**/*.json;**/*.yaml;**/*.yml" Exclude="$(DefaultItemExcludes);$(DefaultExcludesInProjectFolder);packages.lock.json;packages.$(MSBuildProjectName.Replace(' ', '_')).lock.json;$(NuGetLockFilePath)" Condition=" '$(EnableDefaultOpenApiItems)' == 'true' " />
     <None Remove="@(OpenApiSpec)" Condition=" '$(EnableDefaultOpenApiItems)' == 'true' And '$(EnableDefaultNoneItems)' == 'true' " />
   </ItemGroup>
 

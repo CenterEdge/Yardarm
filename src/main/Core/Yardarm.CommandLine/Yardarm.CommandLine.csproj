@@ -31,6 +31,9 @@
     -->
     <TieredPGO>false</TieredPGO>
 
+    <!-- Don't ship the Roslyn translations, the tool itself is only in English -->
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+
     <Description>Command-line tool to generate C# SDKs directly from OpenAPI 3 specifications using the Roslyn compiler.</Description>
     <PackageTags>$(PackageTags);Generator;CLI;dotnet-tool</PackageTags>
 
@@ -54,12 +57,15 @@
     <ProjectReference Include="..\Yardarm\Yardarm.csproj" />
   </ItemGroup>
 
+  <!-- Sample specs used by the launch profiles, these must not be published or packed in the tool -->
   <ItemGroup>
     <None Update="*.yaml">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>Never</CopyToPublishDirectory>
     </None>
     <None Update="*.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>Never</CopyToPublishDirectory>
     </None>
   </ItemGroup>
 

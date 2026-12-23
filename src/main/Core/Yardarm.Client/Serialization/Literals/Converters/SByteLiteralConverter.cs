@@ -8,6 +8,13 @@ internal sealed class SByteLiteralConverter : ValueTypeLiteralConverter<sbyte>
     protected override sbyte ReadCore(string value, string? format) =>
         sbyte.Parse(value, CultureInfo.InvariantCulture);
 
+    public override bool TryRead(string value, in LiteralSchemaFormat format, out sbyte result)
+    {
+        result = default;
+        return JsonNumberGrammar.IsInteger(value)
+            && sbyte.TryParse(value, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out result);
+    }
+
     public override string Write(sbyte value, string? format) =>
         value.ToString(CultureInfo.InvariantCulture);
 

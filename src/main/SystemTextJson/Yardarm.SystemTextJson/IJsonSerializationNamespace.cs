@@ -21,4 +21,8 @@ public interface IJsonSerializationNamespace
     TypeSyntax JsonExtensibleEnumConverterName(TypeSyntax enumType);
 
     TypeSyntax JsonExternallyDiscriminatedUnionConverterName(TypeSyntax schemaType);
+
+    TypeSyntax JsonTypeUnionConverterName(TypeSyntax schemaType, TypeSyntax casesType) =>
+        QualifiedName(Name, GenericName(Identifier("JsonTypeUnionConverter"),
+            TypeArgumentList(SeparatedList([schemaType, casesType]))));
 }

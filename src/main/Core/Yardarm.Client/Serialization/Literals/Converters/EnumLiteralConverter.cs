@@ -58,6 +58,13 @@ internal sealed class EnumLiteralConverter<[DynamicallyAccessedMembers(Dynamical
     }
 
     /// <inheritdoc />
+    /// <remarks>
+    /// Accepts only the wire values. The fallbacks in <see cref="ReadCore"/> would accept any integer.
+    /// </remarks>
+    public override bool TryRead(string value, in LiteralSchemaFormat format, out T result) =>
+        _members.TryGetValue(value, out result);
+
+    /// <inheritdoc />
     public override string Write(T value, string? format) =>
         // Fall back to the default formatting for values which are not known members, such as undefined numeric values
         _wireValues.TryGetValue(value, out string? wireValue) ? wireValue : value.ToString();

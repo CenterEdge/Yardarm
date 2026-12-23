@@ -2,16 +2,18 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.OpenApi;
 using Yardarm.Spec;
+using Yardarm.Generation;
+using Yardarm.Generation.Schema;
 using Yardarm.Helpers;
 using static Microsoft.CodeAnalysis.CSharp.SyntaxFactory;
 
 namespace Yardarm.Enrichment.Responses
 {
-    public class RequiredHeaderEnricher : IOpenApiSyntaxNodeEnricher<PropertyDeclarationSyntax, IOpenApiHeader>
+    public class RequiredHeaderEnricher(GenerationContext generationContext) : IOpenApiSyntaxNodeEnricher<PropertyDeclarationSyntax, IOpenApiHeader>
     {
         public PropertyDeclarationSyntax Enrich(PropertyDeclarationSyntax syntax, OpenApiEnrichmentContext<IOpenApiHeader> context)
         {
-            if (!context.Element.Required || context.Element.Schema?.Nullable == true)
+            if (!context.Element.Required || (context.Element.Schema is { } schema && generationContext.IsNullable(schema)))
             {
                 // If the parameter is optional OR nullable then the property should be nullable
                 // This is because .NET does not have a good way to differentiate between missing and null

@@ -20,6 +20,23 @@ internal sealed class TimeOnlyLiteralConverter : ValueTypeLiteralConverter<TimeO
         return TimeOnly.FromTimeSpan(TimeSpan.ParseExact(value, "c", null));
     }
 
+    public override bool TryRead(string value, in LiteralSchemaFormat format, out TimeOnly result)
+    {
+        // The same restrictions as ReadCore, so that days and negative values are excluded
+        if (value.Length > 0
+            && char.IsDigit(value[0])
+            && value.AsSpan().IndexOfAny('.', ':') is >= 0 and int firstSeparator
+            && value[firstSeparator] == ':'
+            && TimeSpan.TryParseExact(value, "c", null, out TimeSpan timeSpan))
+        {
+            result = TimeOnly.FromTimeSpan(timeSpan);
+            return true;
+        }
+
+        result = default;
+        return false;
+    }
+
     public override string Write(TimeOnly value, string? format) =>
         value.ToTimeSpan().ToString("c");
 

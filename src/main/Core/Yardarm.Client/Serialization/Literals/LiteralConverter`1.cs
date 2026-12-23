@@ -44,6 +44,35 @@ public abstract class LiteralConverter<T> : LiteralConverter
         Read(value, format.Format);
 
     /// <summary>
+    /// Try to read a value from a string which may represent a different type, without throwing an exception.
+    /// </summary>
+    /// <param name="value">String to read.</param>
+    /// <param name="format">Format and content encoding from the OpenAPI schema.</param>
+    /// <param name="result">Value parsed from the string, if successful.</param>
+    /// <returns>True if the string is a valid value, otherwise false.</returns>
+    /// <remarks>
+    /// Used to choose between the possible types of a union. For this reason the built-in converters only accept the
+    /// forms allowed by the OpenAPI specification, while <see cref="Read(string?, in LiteralSchemaFormat)"/> may be more
+    /// lenient. The default implementation calls <see cref="Read(string?, in LiteralSchemaFormat)"/> and handles
+    /// exceptions for invalid values. It is recommended to override this method for performance reasons.
+    /// </remarks>
+    public virtual bool TryRead(string value, in LiteralSchemaFormat format, [NotNullWhen(true)] out T? result)
+    {
+        ArgumentNullException.ThrowIfNull(value);
+
+        try
+        {
+            result = Read(value, in format);
+            return result is not null;
+        }
+        catch (Exception ex) when (ex is FormatException or OverflowException or ArgumentException)
+        {
+            result = default;
+            return false;
+        }
+    }
+
+    /// <summary>
     /// Write a value to a string, using the schema format and content encoding.
     /// </summary>
     /// <param name="value">Value to write.</param>

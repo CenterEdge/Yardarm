@@ -78,8 +78,17 @@ public class JsonTypeSerializer : ITypeSerializer
     public static JsonTypeSerializer CreateDefault(Action<JsonSerializerOptions>? configureOptions = null) =>
         new(ModelSerializerContext.Default, configureOptions);
 
-    public HttpContent Serialize<T>(T value, string mediaType, ISerializationData? serializationData = null) =>
-        JsonContent.Create(value, _options.GetTypeInfo(typeof(T)), new MediaTypeHeaderValue(mediaType) {CharSet = Encoding.UTF8.WebName});
+    public HttpContent Serialize<T>(T value, string mediaType, ISerializationData? serializationData = null)
+    {
+        // The body of a request is always nullable, but the serializer context only has metadata for the underlying type
+        // of a value type such as an enum or union. A value which isn't null is the same JSON for either type.
+        Type type = value is not null
+            ? Nullable.GetUnderlyingType(typeof(T)) ?? typeof(T)
+            : typeof(T);
+
+        return JsonContent.Create(value, _options.GetTypeInfo(type),
+            new MediaTypeHeaderValue(mediaType) { CharSet = Encoding.UTF8.WebName });
+    }
 
     public ValueTask<T> DeserializeAsync<T>(HttpContent content, ISerializationData? serializationData) =>
         DeserializeAsync<T>(content, serializationData, default);

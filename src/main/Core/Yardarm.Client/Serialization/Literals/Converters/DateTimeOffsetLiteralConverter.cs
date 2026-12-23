@@ -12,6 +12,18 @@ internal sealed class DateTimeOffsetLiteralConverter : ValueTypeLiteralConverter
             _ => DateTimeOffset.Parse(value, CultureInfo.InvariantCulture)
         };
 
+    public override bool TryRead(string value, in LiteralSchemaFormat format, out DateTimeOffset result)
+    {
+        if (format.Format is "date" or "full-date")
+        {
+            return DateTimeOffset.TryParseExact(value, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out result);
+        }
+
+        result = default;
+        return Rfc3339Grammar.StartsWithDateTime(value)
+            && DateTimeOffset.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.None, out result);
+    }
+
     public override string Write(DateTimeOffset value, string? format) =>
         format switch
         {

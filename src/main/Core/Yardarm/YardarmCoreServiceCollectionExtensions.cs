@@ -123,8 +123,12 @@ public static class YardarmCoreServiceCollectionExtensions
                 "PlainText",
                 serviceProvider.GetRequiredService<ISerializationNamespace>().PlainTextSerializer)
             {
-                // PlainTextSerializer writes scalars as literals and raw binary as-is, but can't handle objects or arrays
-                SupportsSchema = PlainTextSchemaFilter.IsSupported
+                // PlainTextSerializer writes scalars as literals and raw binary as-is, but can't handle objects
+                // or arrays. The context depends on services which depend on the descriptors, so get it lazily.
+                SupportsSchema = schema => PlainTextSchemaFilter.IsSupported(schema)
+                    || (schema is not null && TypeUnionSchemaGenerator.IsTypeUnion(
+                        schema.TryGetNullableUnderlyingSchema(out IOpenApiSchema? underlying) ? underlying : schema,
+                        serviceProvider.GetRequiredService<GenerationContext>()))
             });
 
             // Other
@@ -167,6 +171,12 @@ public static class YardarmCoreServiceCollectionExtensions
                     && bool.TryParse(value, out bool externallyDiscriminatedUnions))
                 {
                     options.ExternallyDiscriminatedUnions = externallyDiscriminatedUnions;
+                }
+
+                if (settings.Properties.TryGetValue("TypeUnions", out string? typeUnionsValue)
+                    && bool.TryParse(typeUnionsValue, out bool typeUnions))
+                {
+                    options.TypeUnions = typeUnions;
                 }
             });
 

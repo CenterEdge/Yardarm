@@ -52,6 +52,7 @@ To use a specification stored elsewhere, add it as an item:
 | `DateTimeMode` | `System`, `Legacy`, `NodaTime` | `System` |
 | `UnknownDiscriminatorHandling` | `ThrowException`, `ReturnNull` | `ThrowException` |
 | `ExternallyDiscriminatedUnions` | `true`, `false` | `false` |
+| `TypeUnions` | `true`, `false` | `false` |
 | `DefaultHttpVersion` | `1.1`, `2.0`, `3.0` | Runtime default |
 | `JsonStrict` | `true`, `false` | `false` |
 

@@ -28,7 +28,7 @@ namespace Yardarm.Generation.Schema
             ILocatedOpenApiElement<IOpenApiSchema> valueSchema = GetValueSchema();
 
             TypeSyntax valueType = Context.TypeGeneratorRegistry.Get(valueSchema).TypeInfo.Name;
-            if (valueSchema.Element.Nullable)
+            if (Context.IsNullable(valueSchema.Element))
             {
                 // Matches typed AdditionalProperties, so JSON null values deserialize
                 valueType = valueType.MakeNullable();

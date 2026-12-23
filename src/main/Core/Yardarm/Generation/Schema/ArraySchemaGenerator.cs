@@ -23,7 +23,13 @@ public class ArraySchemaGenerator : TypeGeneratorBase<IOpenApiSchema>
 
     protected override YardarmTypeInfo CreateTypeInfo()
     {
-        TypeSyntax itemTypeName = Context.TypeGeneratorRegistry.Get(GetItemSchema()).TypeInfo.Name;
+        ILocatedOpenApiElement<IOpenApiSchema> itemSchema = GetItemSchema();
+
+        TypeSyntax itemTypeName = Context.TypeGeneratorRegistry.Get(itemSchema).TypeInfo.Name;
+        if (TypeUnionSchemaGenerator.IsNullableTypeUnion(itemSchema.Element, Context))
+        {
+            itemTypeName = itemTypeName.MakeNullable();
+        }
 
         return new YardarmTypeInfo(
             WellKnownTypes.System.Collections.Generic.ListT.Name(itemTypeName),

@@ -187,6 +187,7 @@
       <_EffectiveYardarmProperties Condition=" '$(DefaultHttpVersion)' != '' ">$(_EffectiveYardarmProperties);DefaultHttpVersion=$(DefaultHttpVersion)</_EffectiveYardarmProperties>
       <_EffectiveYardarmProperties Condition=" '$(DefaultHttpVersionPolicy)' != '' ">$(_EffectiveYardarmProperties);DefaultHttpVersionPolicy=$(DefaultHttpVersionPolicy)</_EffectiveYardarmProperties>
       <_EffectiveYardarmProperties Condition=" '$(ExternallyDiscriminatedUnions)' == 'true' ">$(_EffectiveYardarmProperties);ExternallyDiscriminatedUnions=true</_EffectiveYardarmProperties>
+      <_EffectiveYardarmProperties Condition=" '$(TypeUnions)' == 'true' ">$(_EffectiveYardarmProperties);TypeUnions=true</_EffectiveYardarmProperties>
 
       <_EffectiveYardarmProperties Condition=" '$(JsonStrict)' != '' ">$(_EffectiveYardarmProperties);JsonStrict=$(JsonStrict)</_EffectiveYardarmProperties>
       <_EffectiveYardarmProperties Condition=" '$(JsonAllowDuplicateProperties)' != '' ">$(_EffectiveYardarmProperties);JsonAllowDuplicateProperties=$(JsonAllowDuplicateProperties)</_EffectiveYardarmProperties>

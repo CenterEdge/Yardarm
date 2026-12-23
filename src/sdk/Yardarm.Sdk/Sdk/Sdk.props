@@ -55,6 +55,12 @@
     -->
     <ExternallyDiscriminatedUnions Condition=" '$(ExternallyDiscriminatedUnions)' == '' ">false</ExternallyDiscriminatedUnions>
 
+    <!--
+      By default, don't generate unions for schemas which allow more than one simple type, such as a string or an integer.
+      Set to "true" to enable type unions.
+    -->
+    <TypeUnions Condition=" '$(TypeUnions)' == '' ">false</TypeUnions>
+
     <!-- By default embed source files with debug symbols -->
     <EmbedAllSources Condition=" '$(EmbedAllSources)' == '' ">true</EmbedAllSources>
 

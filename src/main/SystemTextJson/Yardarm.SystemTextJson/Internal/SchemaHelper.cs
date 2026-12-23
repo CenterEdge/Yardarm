@@ -2,6 +2,8 @@ using System.Collections.Generic;
 using System.Linq;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.OpenApi;
+using Yardarm.Generation;
+using Yardarm.Names;
 using Yardarm.Spec;
 
 namespace Yardarm.SystemTextJson.Internal;
@@ -54,7 +56,10 @@ internal static class SchemaHelper
     public static IEnumerable<(string key, TypeSyntax typeName)> GetDiscriminatorMappings(GenerationContext context,
         ILocatedOpenApiElement<IOpenApiSchema> element) =>
         GetMappings(context, element)
-            .Select(p => (p.Key, context.TypeGeneratorRegistry.Get(p.Schema).TypeInfo.Name))
+            .Select(p => (p.Key, context.TypeGeneratorRegistry.Get(p.Schema).TypeInfo))
+            // Enums and unions can't implement the interface, so they can't be one of its derived types
+            .Where(p => p.TypeInfo.Kind is not (NameKind.Enum or NameKind.Struct))
+            .Select(p => (p.Key, p.TypeInfo.Name))
             // ReSharper disable once ConditionIsAlwaysTrueOrFalseAccordingToNullableAPIContract
             .Where(p => p.Name != null);
 

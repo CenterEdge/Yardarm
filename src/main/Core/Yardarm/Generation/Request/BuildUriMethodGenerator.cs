@@ -327,7 +327,7 @@ public class BuildUriMethodGenerator(
         if (schemaGenerator is DictionarySchemaGenerator)
         {
             IOpenApiSchema valueSchema = schema.GetAdditionalPropertiesOrDefault().Element;
-            if (!valueSchema.IsPrimitive)
+            if (!IsLiteral(valueSchema))
             {
                 return null;
             }
@@ -340,13 +340,14 @@ public class BuildUriMethodGenerator(
         {
             // Composed schemas (allOf, oneOf, anyOf) keep the AppendPrimitive fallback: their generated types
             // don't expose every property directly. Nested objects and arrays are not defined for query parameter
-            // object serialization, so include only primitives.
+            // object serialization, so include only primitives and unions of primitives.
             var primitiveProperties = schema.GetProperties()
-                .Where(p => p.Element.IsPrimitive)
+                .Where(p => IsLiteral(p.Element))
                 .ToArray();
 
             IOpenApiSchema? additionalPropertiesSchema = schema.Element.AllowsUndeclaredProperties
-                && schema.GetAdditionalPropertiesOrDefault().Element is { IsPrimitive: true } valueSchema
+                && schema.GetAdditionalPropertiesOrDefault().Element is var valueSchema
+                && IsLiteral(valueSchema)
                 ? valueSchema
                 : null;
 
@@ -421,6 +422,10 @@ public class BuildUriMethodGenerator(
                 Argument(format)
             ]))));
     }
+
+    // Primitives and unions of primitives are both serialized as a single literal
+    private bool IsLiteral(IOpenApiSchema schema) =>
+        schema.IsPrimitive || TypeUnionSchemaGenerator.IsTypeUnion(schema, Context);
 
     /// <summary>
     /// Gets the schema of the parameter's value. A nullable <c>oneOf</c> wrapper is generated as its non-null

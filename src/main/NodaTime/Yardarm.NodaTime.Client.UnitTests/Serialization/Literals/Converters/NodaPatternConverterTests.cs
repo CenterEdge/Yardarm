@@ -242,4 +242,21 @@ public class NodaPatternConverterTests
     }
 
     #endregion
+
+    [Theory]
+    [InlineData("P", true)]
+    [InlineData("P5DT15M", true)]
+    [InlineData("PT", false)]
+    [InlineData("P1DT", false)]
+    [InlineData("PHONE", false)]
+    public void TryRead_Period_RequiresValidDuration(string value, bool expectedResult)
+    {
+        // Act
+
+        bool result = NodaLiteralConverters.PeriodConverter.TryRead(value, default, out _);
+
+        // Assert
+
+        result.Should().Be(expectedResult);
+    }
 }

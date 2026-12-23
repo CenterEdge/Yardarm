@@ -8,6 +8,13 @@ internal sealed class DecimalLiteralConverter : ValueTypeLiteralConverter<decima
     protected override decimal ReadCore(string value, string? format) =>
         decimal.Parse(value, CultureInfo.InvariantCulture);
 
+    public override bool TryRead(string value, in LiteralSchemaFormat format, out decimal result)
+    {
+        result = default;
+        return JsonNumberGrammar.IsNumber(value)
+            && decimal.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out result);
+    }
+
     public override string Write(decimal value, string? format) =>
         value.ToString(CultureInfo.InvariantCulture);
 

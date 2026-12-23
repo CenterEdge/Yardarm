@@ -17,11 +17,11 @@ $frameworks = 'netstandard2.0', 'net8.0', 'net10.0', 'net11.0'
 foreach ($extension in 'Yardarm.SystemTextJson', 'Yardarm.NewtonsoftJson') {
     $jsonext = "src/artifacts/bin/$extension/release_net10.0/$extension.dll"
 
-    Invoke-Yardarm restore -n TestSTJ -x $jsonext $httpext -p ExternallyDiscriminatedUnions=true -f $frameworks --intermediate-dir ./obj/
+    Invoke-Yardarm restore -n TestSTJ -x $jsonext $httpext -p ExternallyDiscriminatedUnions=true TypeUnions=true -f $frameworks --intermediate-dir ./obj/
 
     Invoke-Yardarm generate --no-restore -n TestSTJ -x $jsonext $httpext -f $frameworks --embed --intermediate-dir ./obj/ --nupkg ./bin/ -v 1.0.0 -i ./bin/mashtub.json
 
-    Invoke-Yardarm generate --no-restore -n TestSTJ -x $jsonext $httpext -p ExternallyDiscriminatedUnions=true -f $frameworks --embed --intermediate-dir ./obj/ --nupkg ./bin/ -v 1.0.0 -i ./src/main/Core/Yardarm.CommandLine/swagger.json
+    Invoke-Yardarm generate --no-restore -n TestSTJ -x $jsonext $httpext -p ExternallyDiscriminatedUnions=true TypeUnions=true -f $frameworks --embed --intermediate-dir ./obj/ --nupkg ./bin/ -v 1.0.0 -i ./src/main/Core/Yardarm.CommandLine/swagger.json
 
-    Invoke-Yardarm generate --no-restore -n TestSTJ -x $jsonext $httpext -p ExternallyDiscriminatedUnions=true -f $frameworks --embed --intermediate-dir ./obj/ --nupkg ./bin/ -v 1.0.0 -i ./src/main/Core/Yardarm.CommandLine/swagger.3.1.json
+    Invoke-Yardarm generate --no-restore -n TestSTJ -x $jsonext $httpext -p ExternallyDiscriminatedUnions=true TypeUnions=true -f $frameworks --embed --intermediate-dir ./obj/ --nupkg ./bin/ -v 1.0.0 -i ./src/main/Core/Yardarm.CommandLine/swagger.3.1.json
 }

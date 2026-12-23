@@ -3,6 +3,8 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.Extensions.Options;
 using Microsoft.OpenApi;
 using Yardarm.Enrichment;
+using Yardarm.Generation;
+using Yardarm.Generation.Schema;
 using Yardarm.Spec;
 using Yardarm.SystemTextJson.Helpers;
 using Yardarm.SystemTextJson.Internal;
@@ -12,7 +14,8 @@ namespace Yardarm.SystemTextJson;
 
 public class JsonOptionalPropertyEnricher(
     IOpenApiElementRegistry elementRegistry,
-    IOptions<JsonOptions> jsonOptions)
+    IOptions<JsonOptions> jsonOptions,
+    GenerationContext generationContext)
     : IOpenApiSyntaxNodeEnricher<PropertyDeclarationSyntax, IOpenApiSchema>
 {
     public PropertyDeclarationSyntax Enrich(PropertyDeclarationSyntax syntax, OpenApiEnrichmentContext<IOpenApiSchema> context)
@@ -33,7 +36,7 @@ public class JsonOptionalPropertyEnricher(
             context.LocatedElement.Parent is LocatedOpenApiElement<IOpenApiSchema> parentSchema &&
             parentSchema.Element.Required?.Contains(context.LocatedElement.Key) == true;
 
-        bool isNullable = context.LocatedElement.Element.Nullable;
+        bool isNullable = generationContext.IsNullable(context.LocatedElement.Element);
 
         // For required properties, enforce the requirement on deserialization, unless the feature is disabled.
         // We prefer not to send null values if the property is not required.

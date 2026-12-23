@@ -75,6 +75,40 @@ Properties to configure behaviors may be passed using the `-p` command line swit
   HTTP version policy used by generated clients. Defaults to the runtime default (currently `RequestVersionOrLower`) and is ignored on
   downlevel runtimes that do not support this feature.
 - `ExternallyDiscriminatedUnions=true` - When set to `true`, externally discriminated unions using C# 15 union types will be generated when the schema matches the correct pattern. Polyfills are used for downlevel runtimes that do not include union types.
+- `TypeUnions=true` - When set to `true`, schemas that allow more than one simple type are generated as C# 15 union types. See
+  [Type Unions](#type-unions).
+
+### Type Unions
+
+When `TypeUnions=true` is set, a union is generated for these schemas:
+
+- A `oneOf` with two or more alternatives, such as `oneOf: [{ type: string, format: uuid }, { type: integer }]`
+- An array of types, such as `type: [string, number]`. Any `format` applies to the types which define it.
+
+For example, a `petId` path parameter that is either a UUID or an integer accepts either type:
+
+```csharp
+// Generated as: public union PetIdModel(System.Guid, long)
+var request = new GetPetRequest { PetId = 5 };
+var otherRequest = new GetPetRequest { PetId = Guid.NewGuid() };
+```
+
+The conversions above require C# 15 or later in the project which uses the SDK. For earlier language versions, call the
+constructor instead, such as `PetId = new(5)`.
+
+Unions are supported in paths, query strings, headers, `text/plain` bodies, and JSON when using `Yardarm.SystemTextJson`.
+`Yardarm.NewtonsoftJson` does not support them in JSON.
+
+- Every alternative must be a `string`, `integer`, `number`, `boolean`, or `null`, and must generate a different C# type. A `null`
+  alternative makes the union nullable. An alternative may be a `$ref` to a component schema, including an enum.
+- Inline enums, binary strings, objects, arrays, and `anyOf` are not supported. These schemas are generated as if `TypeUnions` is not set.
+- Values are read as the most specific type that accepts them. For example, `5` is read as an integer and not as a string or
+  a floating point number. As a result, a string that looks like one of the other types is read back as that type from
+  text that doesn't distinguish them, such as a header.
+- In OpenAPI 3.0, `nullable: true` is ignored unless the same schema also has a `type`. For a `oneOf`, set it on one of the
+  alternatives.
+- An `allOf` which contains only a `$ref` to a union is generated as that union.
+- Polyfills are used for downlevel runtimes that do not include union types.
 
 ### System.Text.Json Properties
 

@@ -5,6 +5,7 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.OpenApi;
 using Yardarm.Generation;
+using Yardarm.Generation.Schema;
 using Yardarm.Helpers;
 using Yardarm.Names;
 using Yardarm.Spec;
@@ -111,7 +112,7 @@ namespace Yardarm.Enrichment.Schema
             ITypeGenerator schemaGenerator = _context.TypeGeneratorRegistry.Get(additionalProperties);
 
             TypeSyntax valueType = schemaGenerator.TypeInfo.Name;
-            if (additionalProperties.Element.Nullable)
+            if (_context.IsNullable(additionalProperties.Element))
             {
                 valueType = NullableType(valueType);
             }

@@ -96,6 +96,22 @@ public static class SyntaxNodeExtensions
         }
 
         /// <summary>
+        /// Returns <c>true</c> if the <see cref="SyntaxNode"/> is a type union, otherwise <c>false</c>.
+        /// </summary>
+        /// <returns><c>true</c> if the <see cref="SyntaxNode"/> is a type union, otherwise <c>false</c>.</returns>
+        /// <exception cref="ArgumentNullException"><paramref name="node"/> may not be <c>null</c>.</exception>
+        /// <remarks>
+        /// A type union is a union of simple types, such as a <see cref="Guid"/> and an integer, that is serialized as
+        /// the value itself. The type of the value is determined from the value.
+        /// </remarks>
+        public bool IsTypeUnion()
+        {
+            ArgumentNullException.ThrowIfNull(node);
+
+            return node.GetGeneratorAnnotation() == typeof(TypeUnionSchemaGenerator);
+        }
+
+        /// <summary>
         /// Returns <c>true</c> if the <see cref="SyntaxNode"/> is an extensible enumeration, otherwise <c>false</c>.
         /// </summary>
         /// <returns><c>true</c> if the <see cref="SyntaxNode"/> is an extensible enumeration, otherwise <c>false</c>.</returns>

@@ -7,6 +7,12 @@ internal sealed class BooleanLiteralConverter : ValueTypeLiteralConverter<bool>
     protected override bool ReadCore(string value, string? format) =>
         bool.Parse(value);
 
+    public override bool TryRead(string value, in LiteralSchemaFormat format, out bool result)
+    {
+        result = value == "true";
+        return result || value == "false";
+    }
+
     public override string Write(bool value, string? format) => value ? "true" : "false";
 
 #if NET6_0_OR_GREATER

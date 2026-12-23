@@ -117,7 +117,7 @@ namespace Yardarm
                 }
             ];
 
-            if (_options.Value.ExternallyDiscriminatedUnions)
+            if (_options.Value.ExternallyDiscriminatedUnions || _options.Value.TypeUnions)
             {
                 result.Add("UNION_SUPPORT");
             }

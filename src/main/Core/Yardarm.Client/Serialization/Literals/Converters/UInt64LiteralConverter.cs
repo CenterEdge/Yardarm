@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Globalization;
 
 namespace RootNamespace.Serialization.Literals.Converters;
 
@@ -8,6 +9,13 @@ internal sealed class UInt64LiteralConverter : ValueTypeLiteralConverter<ulong>
 
     protected override ulong ReadCore(string value, string? format) =>
         ulong.Parse(value);
+
+    public override bool TryRead(string value, in LiteralSchemaFormat format, out ulong result)
+    {
+        result = default;
+        return JsonNumberGrammar.IsInteger(value)
+            && ulong.TryParse(value, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out result);
+    }
 
     public override string Write(ulong value, string? format) =>
         value.ToString();

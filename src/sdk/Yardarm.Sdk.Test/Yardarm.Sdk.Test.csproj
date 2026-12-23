@@ -15,6 +15,7 @@
     <DefaultHttpVersionPolicy>RequestVersionOrLower</DefaultHttpVersionPolicy>
     <UnknownDiscriminatorHandling>ReturnNull</UnknownDiscriminatorHandling>
     <ExternallyDiscriminatedUnions>true</ExternallyDiscriminatedUnions>
+    <TypeUnions>true</TypeUnions>
   </PropertyGroup>
 
   <Import Project="../Yardarm.Sdk/Sdk/Sdk.targets" />

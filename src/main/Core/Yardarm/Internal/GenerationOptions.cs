@@ -6,4 +6,5 @@ internal class GenerationOptions
     public string? DefaultHttpVersion { get; set; }
     public string? DefaultHttpVersionPolicy { get; set; }
     public bool ExternallyDiscriminatedUnions { get; set; }
+    public bool TypeUnions { get; set; }
 }

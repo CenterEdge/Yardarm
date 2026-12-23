@@ -8,6 +8,13 @@ internal sealed class Int64LiteralConverter : ValueTypeLiteralConverter<long>
     protected override long ReadCore(string value, string? format) =>
         long.Parse(value, CultureInfo.InvariantCulture);
 
+    public override bool TryRead(string value, in LiteralSchemaFormat format, out long result)
+    {
+        result = default;
+        return JsonNumberGrammar.IsInteger(value)
+            && long.TryParse(value, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out result);
+    }
+
     public override string Write(long value, string? format) =>
         value.ToString(CultureInfo.InvariantCulture);
 

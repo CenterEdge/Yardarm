@@ -43,6 +43,9 @@ namespace Yardarm.Generation
         [GeneratedRegex(@"\.extdunions\.cs$")]
         private static partial Regex ExternallyDiscriminatedUnions();
 
+        [GeneratedRegex(@"\.typeunions\.cs$")]
+        private static partial Regex TypeUnions();
+
         private static readonly UTF8Encoding s_utf8NoBom = new(encoderShouldEmitUTF8Identifier: false);
         private static ReadOnlySpan<byte> RootNamespaceBytes => "RootNamespace"u8;
 
@@ -68,8 +71,18 @@ namespace Yardarm.Generation
 
             if (!GenerationContext.Options.ExternallyDiscriminatedUnions)
             {
-                // Exclude files with the ".unions.cs" suffix if unions are not enabled
-                exclusions = exclusions.Concat([Unions(), ExternallyDiscriminatedUnions()]);
+                exclusions = exclusions.Append(ExternallyDiscriminatedUnions());
+            }
+
+            if (!GenerationContext.Options.TypeUnions)
+            {
+                exclusions = exclusions.Append(TypeUnions());
+            }
+
+            if (!GenerationContext.Options.ExternallyDiscriminatedUnions && !GenerationContext.Options.TypeUnions)
+            {
+                // Files with the ".unions.cs" suffix are shared by all kinds of unions
+                exclusions = exclusions.Append(Unions());
             }
 
             return exclusions;

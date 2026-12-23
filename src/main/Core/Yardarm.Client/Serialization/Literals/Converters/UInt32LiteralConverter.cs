@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Globalization;
 
 namespace RootNamespace.Serialization.Literals.Converters;
 
@@ -8,6 +9,13 @@ internal sealed class UInt32LiteralConverter : ValueTypeLiteralConverter<uint>
 
     protected override uint ReadCore(string value, string? format) =>
         uint.Parse(value);
+
+    public override bool TryRead(string value, in LiteralSchemaFormat format, out uint result)
+    {
+        result = default;
+        return JsonNumberGrammar.IsInteger(value)
+            && uint.TryParse(value, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out result);
+    }
 
     public override string Write(uint value, string? format) =>
         value.ToString();

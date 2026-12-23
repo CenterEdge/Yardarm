@@ -15,6 +15,8 @@ namespace Yardarm.Names
         NameSyntax LiteralSchemaFormat =>
             QualifiedName(QualifiedName(Name, IdentifierName("Literals")), IdentifierName("LiteralSchemaFormat"));
         NameSyntax ISerializationData { get; }
+        NameSyntax TypeUnionCaseKind =>
+            QualifiedName(QualifiedName(Name, IdentifierName("Literals")), IdentifierName("TypeUnionCaseKind"));
         NameSyntax ITypeSerializer { get; }
         NameSyntax ITypeSerializerRegistry { get; }
         NameSyntax MultipartFieldDetails { get; }
@@ -29,5 +31,22 @@ namespace Yardarm.Names
         NameSyntax ExtensibleEnumLiteralConverter(TypeSyntax enumType);
         NameSyntax MultipartFormDataSerializationData(TypeSyntax type);
         NameSyntax MultipartPropertyInfo(TypeSyntax type);
+        NameSyntax ITypeUnionCases(TypeSyntax unionType) =>
+            QualifiedName(QualifiedName(Name, IdentifierName("Literals")),
+                GenericName(Identifier("ITypeUnionCases"),
+                    TypeArgumentList(SingletonSeparatedList(unionType))));
+        NameSyntax TypeUnionCase(TypeSyntax unionType) =>
+            QualifiedName(QualifiedName(Name, IdentifierName("Literals")),
+                GenericName(Identifier("TypeUnionCase"),
+                    TypeArgumentList(SingletonSeparatedList(unionType))));
+        NameSyntax TypeUnionCase(TypeSyntax unionType, TypeSyntax caseType) =>
+            QualifiedName(QualifiedName(Name, IdentifierName("Literals")),
+                GenericName(Identifier("TypeUnionCase"),
+                    TypeArgumentList(SeparatedList([unionType, caseType]))));
+        NameSyntax TypeUnionLiteralConverter(TypeSyntax unionType, TypeSyntax casesType) =>
+            QualifiedName(
+                QualifiedName(QualifiedName(Name, IdentifierName("Literals")), IdentifierName("Converters")),
+                GenericName(Identifier("TypeUnionLiteralConverter"),
+                    TypeArgumentList(SeparatedList([unionType, casesType]))));
     }
 }

@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Diagnostics.CodeAnalysis;
 
 namespace RootNamespace.Serialization.Literals.Converters;
 
@@ -13,6 +14,15 @@ internal sealed class UriLiteralConverter : ReferenceTypeLiteralConverter<Uri>
 
         ThrowHelper.ThrowFormatException("Invalid URI format.");
         return null!;
+    }
+
+    public override bool TryRead(string value, in LiteralSchemaFormat format, [NotNullWhen(true)] out Uri? result)
+    {
+        // Almost any string is a valid relative URI, so require a scheme. Unix paths are also parsed as absolute URIs.
+        result = null;
+        return value.IndexOf(':') > 0
+            && value[0] != '/'
+            && Uri.TryCreate(value, UriKind.Absolute, out result);
     }
 
     protected override string WriteCore(Uri value, string? format) =>

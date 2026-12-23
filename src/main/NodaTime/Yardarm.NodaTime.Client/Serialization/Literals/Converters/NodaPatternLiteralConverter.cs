@@ -21,6 +21,9 @@ internal sealed class NodaPatternLiteralConverter<T>(IPattern<T> pattern, Action
         return pattern.Parse(value).Value;
     }
 
+    public override bool TryRead(string value, in LiteralSchemaFormat format, out T result) =>
+        pattern.Parse(value).TryGetValue(default, out result);
+
     public override string Write(T value, string? format)
     {
         validator?.Invoke(value);

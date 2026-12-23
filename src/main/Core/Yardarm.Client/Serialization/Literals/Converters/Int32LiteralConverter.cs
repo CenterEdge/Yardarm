@@ -8,6 +8,13 @@ internal sealed class Int32LiteralConverter : ValueTypeLiteralConverter<int>
     protected override int ReadCore(string value, string? format) =>
         int.Parse(value, CultureInfo.InvariantCulture);
 
+    public override bool TryRead(string value, in LiteralSchemaFormat format, out int result)
+    {
+        result = default;
+        return JsonNumberGrammar.IsInteger(value)
+            && int.TryParse(value, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out result);
+    }
+
     public override string Write(int value, string? format) =>
         value.ToString(CultureInfo.InvariantCulture);
 

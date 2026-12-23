@@ -14,6 +14,9 @@ public class DefaultSchemaGeneratorFactory(GenerationContext context) : ITypeGen
     private ObjectFactory<ExternallyDiscriminatedUnionSchemaGenerator> ExternallyDiscriminatedUnionFactory => field ??=
         ActivatorUtilities.CreateFactory<ExternallyDiscriminatedUnionSchemaGenerator>([ typeof(ILocatedOpenApiElement<IOpenApiSchema>), typeof(GenerationContext), typeof(ITypeGenerator) ]);
 
+    private ObjectFactory<TypeUnionSchemaGenerator> TypeUnionFactory => field ??=
+        ActivatorUtilities.CreateFactory<TypeUnionSchemaGenerator>([typeof(ILocatedOpenApiElement<IOpenApiSchema>), typeof(GenerationContext), typeof(ITypeGenerator)]);
+
     private ObjectFactory<EnumSchemaGenerator> EnumFactory => field ??=
         ActivatorUtilities.CreateFactory<EnumSchemaGenerator>([typeof(ILocatedOpenApiElement<IOpenApiSchema>), typeof(GenerationContext), typeof(ITypeGenerator)]);
 
@@ -26,6 +29,18 @@ public class DefaultSchemaGeneratorFactory(GenerationContext context) : ITypeGen
             && ExternallyDiscriminatedUnionSchemaGenerator.IsEligible(element, context.TypeGeneratorRegistry))
         {
             return GetExternallyDiscriminatedUnionGenerator(element, parent);
+        }
+
+        if (TypeUnionSchemaGenerator.TryGetReferencedTypeUnion(element.Element, context, out IOpenApiSchema? reference))
+        {
+            // The referenced union is generated independently
+            return new TypeInfoAliasGenerator(
+                context.TypeGeneratorRegistry.Get(reference.CreateRoot(reference.GetReferenceId()!)), parent);
+        }
+
+        if (TypeUnionSchemaGenerator.IsTypeUnion(element.Element, context))
+        {
+            return GetTypeUnionGenerator(element, parent);
         }
 
         if (element.Element.AllOf is { Count: > 0 })
@@ -69,6 +84,9 @@ public class DefaultSchemaGeneratorFactory(GenerationContext context) : ITypeGen
 
     protected virtual ITypeGenerator GetExternallyDiscriminatedUnionGenerator(ILocatedOpenApiElement<IOpenApiSchema> element, ITypeGenerator? parent) =>
         ExternallyDiscriminatedUnionFactory(context.GenerationServices, [element, context, parent]);
+
+    protected virtual ITypeGenerator GetTypeUnionGenerator(ILocatedOpenApiElement<IOpenApiSchema> element, ITypeGenerator? parent) =>
+        TypeUnionFactory(context.GenerationServices, [element, context, parent]);
 
     protected virtual ITypeGenerator GetStringGenerator(ILocatedOpenApiElement<IOpenApiSchema> element, ITypeGenerator? parent)
     {

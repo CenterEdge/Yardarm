@@ -62,6 +62,28 @@ public class PlainTextSerializerDescriptorTests
         result.Should().BeNull();
     }
 
+    [Theory]
+    [InlineData("""{ "oneOf": [{ "type": "string" }, { "type": "integer" }] }""")]
+    [InlineData("""{ "type": ["string", "integer"] }""")]
+    [InlineData("""{ "oneOf": [{ "type": ["string", "integer"] }, { "type": "null" }] }""")]
+    public void Select_TextPlainTypeUnion_ReturnsPlainText(string schemaJson)
+    {
+        // Arrange
+
+        var settings = new YardarmGenerationSettings();
+        settings.Properties["TypeUnions"] = "true";
+
+        // Act
+
+        var result = CreateServices(settings).GetRequiredService<ISerializerSelector>()
+            .Select(MediaType("text/plain", schemaJson));
+
+        // Assert
+
+        result.Should().NotBeNull();
+        result!.Value.Descriptor.NameSegment.Should().Be("PlainText");
+    }
+
     [Fact]
     public void Select_TextPlainNoSchema_ReturnsNull()
     {
@@ -159,9 +181,9 @@ public class PlainTextSerializerDescriptorTests
         result.Should().BeNull();
     }
 
-    private static ServiceProvider CreateServices() =>
+    private static ServiceProvider CreateServices(YardarmGenerationSettings? settings = null) =>
         new ServiceCollection()
-            .AddYardarm(new YardarmGenerationSettings(), new OpenApiDocument())
+            .AddYardarm(settings ?? new YardarmGenerationSettings(), new OpenApiDocument())
             .BuildServiceProvider();
 
     private static ISerializerSelector CreateSelector() =>

@@ -28,14 +28,6 @@ internal class TypeUnionSchemaGenerator(
     ISerializationNamespace serializationNamespace)
     : SchemaGeneratorBase(schemaElement, context, parent)
 {
-    /// <summary>
-    /// Name of the nested struct which lists the union cases for the converters. The leading underscores avoid a conflict
-    /// with the name of the union.
-    /// </summary>
-    public const string UnionCasesName = "__UnionCases";
-
-    private const string FactoryParameterName = "value";
-
     // Order of JsonSchemaType flags, since an array of types is parsed to flags and loses its original order
     private static readonly JsonSchemaType[] s_primitiveTypes =
     [
@@ -115,21 +107,28 @@ internal class TypeUnionSchemaGenerator(
 
     public override IEnumerable<MemberDeclarationSyntax> Generate()
     {
-        if (!TryGetCases(Schema, Context, out List<UnionCase>? cases))
+        if (!TryGetCases(Schema, Context, out List<TypeSyntax>? cases))
         {
             ThrowHelpers.ThrowInvalidOperationException($"Schema '{Element.Key}' is not eligible to be a type union.");
         }
 
         SimpleNameSyntax unionName = ((QualifiedNameSyntax)TypeInfo.Name).Right;
 
-        NameSyntax converterName = serializationNamespace.TypeUnionLiteralConverter(unionName,
-            QualifiedName(unionName, IdentifierName(UnionCasesName)));
+        NameSyntax converterName = serializationNamespace.TypeUnionLiteralConverter(unionName);
 
         yield return UnionDeclaration(
             attributeLists: SingletonList(AttributeList(SingletonSeparatedList(
                 Attribute(
                     serializationNamespace.LiteralConverterAttribute,
-                    AttributeArgumentList(SingletonSeparatedList(AttributeArgument(TypeOfExpression(converterName))))))
+                    AttributeArgumentList(SeparatedList(
+                    [
+                        AttributeArgument(TypeOfExpression(converterName)),
+                        // Preserves the constructors of the union, which the converters use to find its cases, for Native AOT
+                        AttributeArgument(
+                            NameEquals(IdentifierName("ConvertedType")),
+                            nameColon: null,
+                            TypeOfExpression(unionName))
+                    ]))))
                 ).WithTrailingTrivia(ElasticCarriageReturnLineFeed)),
             modifiers: TokenList(Token(SyntaxKind.PublicKeyword)),
             keyword: Token(SyntaxKind.UnionKeyword),
@@ -138,75 +137,21 @@ internal class TypeUnionSchemaGenerator(
             parameterList: ParameterList(SeparatedList(cases.Select(p => Parameter(
                 attributeLists: default,
                 modifiers: default,
-                type: p.TypeName,
+                type: p,
                 identifier: MissingToken(SyntaxKind.IdentifierToken),
                 @default: null)))),
             baseList: null,
             constraintClauses: default,
-            openBraceToken: Token(SyntaxKind.OpenBraceToken),
-            members: SingletonList<MemberDeclarationSyntax>(CreateUnionCasesStruct(unionName, cases)),
-            closeBraceToken: Token(SyntaxKind.CloseBraceToken),
-            semicolonToken: default)
+            openBraceToken: default,
+            members: default,
+            closeBraceToken: default,
+            semicolonToken: Token(SyntaxKind.SemicolonToken))
             .AddElementAnnotation(Element, Context.ElementRegistry)
             .AddGeneratorAnnotation(this);
     }
 
-    private StructDeclarationSyntax CreateUnionCasesStruct(SimpleNameSyntax unionName, List<UnionCase> cases)
-    {
-        TypeSyntax arrayType = ArrayType(
-            serializationNamespace.TypeUnionCase(unionName),
-            SingletonList(ArrayRankSpecifier(SingletonSeparatedList<ExpressionSyntax>(OmittedArraySizeExpression()))));
-
-        // OrderBy is a stable sort, so cases of the same rank remain in schema order
-        IEnumerable<ExpressionSyntax> caseExpressions = cases
-            .OrderBy(p => p.ReadRank)
-            .Select(p => CreateCaseExpression(unionName, p));
-
-        // This must be a struct to support Native AOT, see the remarks on ITypeUnionCases in the client
-        return StructDeclaration(
-            attributeLists: default,
-            modifiers: TokenList(Token(SyntaxKind.InternalKeyword), Token(SyntaxKind.ReadOnlyKeyword)),
-            identifier: Identifier(UnionCasesName),
-            typeParameterList: null,
-            baseList: BaseList(SingletonSeparatedList<BaseTypeSyntax>(
-                SimpleBaseType(serializationNamespace.ITypeUnionCases(unionName)))),
-            constraintClauses: default,
-            members: SingletonList<MemberDeclarationSyntax>(PropertyDeclaration(
-                attributeLists: default,
-                modifiers: TokenList(Token(SyntaxKind.PublicKeyword)),
-                type: arrayType,
-                explicitInterfaceSpecifier: null,
-                identifier: Identifier("Cases"),
-                accessorList: null,
-                expressionBody: ArrowExpressionClause(CollectionExpression(SeparatedList<CollectionElementSyntax>(
-                    caseExpressions.Select(ExpressionElement)))),
-                initializer: null,
-                semicolonToken: Token(SyntaxKind.SemicolonToken))));
-    }
-
-    private ObjectCreationExpressionSyntax CreateCaseExpression(SimpleNameSyntax unionName, UnionCase unionCase) =>
-        ObjectCreationExpression(
-            serializationNamespace.TypeUnionCase(unionName, unionCase.TypeName),
-            ArgumentList(SeparatedList(
-            [
-                Argument(MemberAccessExpression(SyntaxKind.SimpleMemberAccessExpression,
-                    serializationNamespace.TypeUnionCaseKind,
-                    IdentifierName(unionCase.JsonKind))),
-                Argument(SyntaxHelpers.StringLiteral(unionCase.Schema.Format)),
-                Argument(SimpleLambdaExpression(
-                    attributeLists: default,
-                    modifiers: TokenList(Token(SyntaxKind.StaticKeyword)),
-                    parameter: Parameter(Identifier(FactoryParameterName)),
-                    block: null,
-                    expressionBody: ObjectCreationExpression(
-                        unionName,
-                        ArgumentList(SingletonSeparatedList(Argument(IdentifierName(FactoryParameterName)))),
-                        initializer: null)))
-            ])),
-            initializer: null);
-
     private static bool TryGetCases(IOpenApiSchema schema, GenerationContext context,
-        [NotNullWhen(true)] out List<UnionCase>? cases)
+        [NotNullWhen(true)] out List<TypeSyntax>? cases)
     {
         cases = null;
 
@@ -217,7 +162,7 @@ internal class TypeUnionSchemaGenerator(
             return false;
         }
 
-        var result = new List<UnionCase>(alternatives.Count);
+        var result = new List<TypeSyntax>(alternatives.Count);
         foreach (IOpenApiSchema alternative in alternatives)
         {
             // Primitives don't use the parent, and trying to resolve the parent while it is being created would recurse
@@ -226,12 +171,12 @@ internal class TypeUnionSchemaGenerator(
                 alternative.CreateRoot(alternative.GetReferenceId() ?? "case")).TypeInfo.Name;
 
             // Can't use a HashSet because the hash codes of equivalent TypeSyntax objects don't match
-            if (result.Exists(p => p.TypeName.IsEquivalentTo(typeName)))
+            if (result.Exists(p => p.IsEquivalentTo(typeName)))
             {
                 return false;
             }
 
-            result.Add(new UnionCase(typeName, alternative));
+            result.Add(typeName);
         }
 
         cases = result;
@@ -318,53 +263,4 @@ internal class TypeUnionSchemaGenerator(
         && (schema is IOpenApiReferenceHolder
             || (schema.Enum is null or { Count: 0 }
                 && DefaultSchemaGeneratorFactory.GetExtensibleEnumValues(schema).Count == 0));
-
-    private sealed class UnionCase(TypeSyntax typeName, IOpenApiSchema schema)
-    {
-        public TypeSyntax TypeName { get; } = typeName;
-
-        public IOpenApiSchema Schema { get; } = schema;
-
-        /// <summary>
-        /// Name of the member of the TypeUnionCaseKind enum in the generated SDK.
-        /// </summary>
-        public string JsonKind { get; } =
-            schema.IsType(JsonSchemaType.String) ? "String"
-            : schema.IsType(JsonSchemaType.Boolean) ? "Boolean"
-            : "Number";
-
-        /// <summary>
-        /// Order in which cases are tried when reading a value. Types which accept fewer values are first, since
-        /// otherwise the types which also accept those values would always be chosen.
-        /// </summary>
-        public int ReadRank { get; } =
-            typeName is PredefinedTypeSyntax predefinedType
-                ? predefinedType.Keyword.Kind() switch
-                {
-                    SyntaxKind.BoolKeyword => 0,
-                    SyntaxKind.SByteKeyword => 1,
-                    SyntaxKind.ByteKeyword => 2,
-                    SyntaxKind.ShortKeyword => 3,
-                    SyntaxKind.UShortKeyword => 4,
-                    SyntaxKind.IntKeyword => 5,
-                    SyntaxKind.UIntKeyword => 6,
-                    SyntaxKind.LongKeyword => 7,
-                    SyntaxKind.ULongKeyword => 8,
-                    // Floating point types are ordered from the most to the least precise
-                    SyntaxKind.DecimalKeyword => 9,
-                    SyntaxKind.DoubleKeyword => 10,
-                    SyntaxKind.FloatKeyword => 11,
-                    // Any value is a valid string
-                    _ => 16
-                }
-                : schema switch
-                {
-                    { Enum.Count: > 0 } => 12,
-                    // An extensible enum also accepts any string, but is more descriptive
-                    _ when DefaultSchemaGeneratorFactory.GetExtensibleEnumValues(schema).Count > 0 => 15,
-                    { Format: "uri" } => 14,
-                    // Other formats, such as Guid or DateTimeOffset
-                    _ => 13
-                };
-    }
 }

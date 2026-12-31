@@ -186,10 +186,10 @@ public class JsonTypeUnionConverterTests
         }
     }
 
-    // Written in the form generated from a union declaration
+    // Written in the form the compiler generates for a union declaration
 
     [Union]
-    [JsonConverter(typeof(JsonTypeUnionConverter<PetId, PetId.UnionCases>))]
+    [JsonConverter(typeof(JsonTypeUnionConverter<PetId>))]
     private readonly struct PetId : IUnion
     {
         public object? Value { get; }
@@ -197,19 +197,10 @@ public class JsonTypeUnionConverterTests
         public PetId(Guid value) => Value = value;
 
         public PetId(long value) => Value = value;
-
-        internal readonly struct UnionCases : ITypeUnionCases<PetId>
-        {
-            public TypeUnionCase<PetId>[] Cases =>
-            [
-                new TypeUnionCase<PetId, long>(TypeUnionCaseKind.Number, "int64", static value => new PetId(value)),
-                new TypeUnionCase<PetId, Guid>(TypeUnionCaseKind.String, "uuid", static value => new PetId(value))
-            ];
-        }
     }
 
     [Union]
-    [JsonConverter(typeof(JsonTypeUnionConverter<UriOrNumber, UriOrNumber.UnionCases>))]
+    [JsonConverter(typeof(JsonTypeUnionConverter<UriOrNumber>))]
     private readonly struct UriOrNumber : IUnion
     {
         public object? Value { get; }
@@ -217,19 +208,10 @@ public class JsonTypeUnionConverterTests
         public UriOrNumber(Uri value) => Value = value;
 
         public UriOrNumber(int value) => Value = value;
-
-        internal readonly struct UnionCases : ITypeUnionCases<UriOrNumber>
-        {
-            public TypeUnionCase<UriOrNumber>[] Cases =>
-            [
-                new TypeUnionCase<UriOrNumber, int>(TypeUnionCaseKind.Number, "int32", static value => new UriOrNumber(value)),
-                new TypeUnionCase<UriOrNumber, Uri>(TypeUnionCaseKind.String, "uri", static value => new UriOrNumber(value))
-            ];
-        }
     }
 
     [Union]
-    [JsonConverter(typeof(JsonTypeUnionConverter<TestUnion, TestUnion.UnionCases>))]
+    [JsonConverter(typeof(JsonTypeUnionConverter<TestUnion>))]
     private readonly struct TestUnion : IUnion
     {
         public object? Value { get; }
@@ -243,18 +225,6 @@ public class JsonTypeUnionConverterTests
         public TestUnion(double value) => Value = value;
 
         public TestUnion(bool value) => Value = value;
-
-        internal readonly struct UnionCases : ITypeUnionCases<TestUnion>
-        {
-            public TypeUnionCase<TestUnion>[] Cases =>
-            [
-                new TypeUnionCase<TestUnion, bool>(TypeUnionCaseKind.Boolean, null, static value => new TestUnion(value)),
-                new TypeUnionCase<TestUnion, int>(TypeUnionCaseKind.Number, "int32", static value => new TestUnion(value)),
-                new TypeUnionCase<TestUnion, double>(TypeUnionCaseKind.Number, null, static value => new TestUnion(value)),
-                new TypeUnionCase<TestUnion, Guid>(TypeUnionCaseKind.String, "uuid", static value => new TestUnion(value)),
-                new TypeUnionCase<TestUnion, string>(TypeUnionCaseKind.String, null, static value => new TestUnion(value))
-            ];
-        }
     }
 
     #endregion

@@ -85,7 +85,30 @@ public abstract class LiteralConverter<T> : LiteralConverter
     public virtual string Write(T value, in LiteralSchemaFormat format) =>
         Write(value, format.Format);
 
+    /// <inheritdoc />
+    internal sealed override bool TryReadObject(string value, in LiteralSchemaFormat format,
+        [NotNullWhen(true)] out object? result)
+    {
+        if (TryRead(value, in format, out T? typedResult))
+        {
+            result = typedResult;
+            return true;
+        }
+
+        result = null;
+        return false;
+    }
+
+    /// <inheritdoc />
+    internal sealed override string WriteObject(object value, in LiteralSchemaFormat format) =>
+        Write((T)value, in format);
+
 #if NET6_0_OR_GREATER
+
+    /// <inheritdoc />
+    internal sealed override bool TryWriteObject(object value, in LiteralSchemaFormat format, Span<char> destination,
+        out int charsWritten) =>
+        TryWrite((T)value, in format, destination, out charsWritten);
 
     /// <summary>
     /// Try to write a value to a character buffer.

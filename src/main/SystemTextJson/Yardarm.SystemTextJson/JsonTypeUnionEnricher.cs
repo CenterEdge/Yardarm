@@ -1,4 +1,3 @@
-using System.Linq;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.OpenApi;
@@ -26,13 +25,8 @@ public sealed class JsonTypeUnionEnricher(
 
     private UnionDeclarationSyntax AddJsonConverter(UnionDeclarationSyntax target)
     {
-        IdentifierNameSyntax unionName = IdentifierName(target.Identifier);
-
-        // The generator nests a struct which lists the cases inside the union
-        StructDeclarationSyntax casesStruct = target.Members.OfType<StructDeclarationSyntax>().Single();
-
-        TypeSyntax converterType = jsonSerializationNamespace.JsonTypeUnionConverterName(unionName,
-            QualifiedName(unionName, IdentifierName(casesStruct.Identifier)));
+        TypeSyntax converterType =
+            jsonSerializationNamespace.JsonTypeUnionConverterName(IdentifierName(target.Identifier));
 
         return target.AddAttributeLists(
             AttributeList(SingletonSeparatedList(Attribute(SystemTextJsonTypes.Serialization.JsonConverterAttributeName,

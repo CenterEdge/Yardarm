@@ -14,18 +14,17 @@ namespace RootNamespace.Serialization.Json;
 /// serialized as the value it contains.
 /// </summary>
 /// <remarks>
-/// The case is chosen by the kind of JSON value and then as the first case, in the order listed by
-/// <typeparamref name="TCases"/>, which accepts it. Values are read and written by the <see cref="LiteralConverter{T}"/>
-/// registered for the type of the case, so they have the same format in JSON as in paths, query strings, and headers. The exception is <see cref="Uri"/>,
-/// which is written as its original string to match System.Text.Json.
+/// The case is chosen by the kind of JSON value and then as the most specific case which accepts it. Values are read and
+/// written by the <see cref="LiteralConverter{T}"/> registered for the type of the case, so they have the same format in
+/// JSON as in paths, query strings, and headers. The exception is <see cref="Uri"/>, which is written as its original
+/// string to match System.Text.Json.
 /// </remarks>
 /// <typeparam name="TUnion">Type of the union.</typeparam>
-/// <typeparam name="TCases">Type which lists the cases of the union.</typeparam>
-internal sealed class JsonTypeUnionConverter<TUnion, TCases> : JsonConverter<TUnion>
+internal sealed class JsonTypeUnionConverter<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] TUnion>
+    : JsonConverter<TUnion>
     where TUnion : struct, IUnion
-    where TCases : struct, ITypeUnionCases<TUnion>
 {
-    private readonly TypeUnionCase<TUnion>[] _cases = default(TCases).Cases;
+    private readonly TypeUnionCase<TUnion>[] _cases = TypeUnionCase<TUnion>.GetCases();
 
     /// <inheritdoc />
     public override TUnion Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)

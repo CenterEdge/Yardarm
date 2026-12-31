@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
 
 namespace RootNamespace.Serialization.Literals.Converters;
@@ -7,18 +8,16 @@ namespace RootNamespace.Serialization.Literals.Converters;
 /// Literal converter for unions of simple types, such as <c>union PetId(Guid, long)</c>.
 /// </summary>
 /// <remarks>
-/// A literal doesn't carry its type, so it is read as the first case, in the order listed by
-/// <typeparamref name="TCases"/>, which accepts it.
+/// A literal doesn't carry its type, so it is read as the most specific case which accepts it.
 /// </remarks>
 /// <typeparam name="TUnion">Type of the union.</typeparam>
-/// <typeparam name="TCases">Type which lists the cases of the union.</typeparam>
-internal sealed class TypeUnionLiteralConverter<TUnion, TCases> : ValueTypeLiteralConverter<TUnion>
+internal sealed class TypeUnionLiteralConverter<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] TUnion>
+    : ValueTypeLiteralConverter<TUnion>
     where TUnion : struct, IUnion
-    where TCases : struct, ITypeUnionCases<TUnion>
 {
-    private readonly TypeUnionCase<TUnion>[] _cases = default(TCases).Cases;
+    private readonly TypeUnionCase<TUnion>[] _cases = TypeUnionCase<TUnion>.GetCases();
 
-    // The format parameters below are ignored because each case has its own format
+    // The format parameters below are ignored because each case determines its own format
 
     /// <inheritdoc />
     protected override TUnion ReadCore(string value, string? format)

@@ -5,6 +5,7 @@ using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Runtime.Serialization;
 using FluentAssertions;
+using RootNamespace.Models;
 using RootNamespace.Serialization;
 using RootNamespace.Serialization.Literals;
 using RootNamespace.Serialization.Literals.Converters;
@@ -160,6 +161,45 @@ public class TypeUnionLiteralConverterTests
         result.Value.Should().Be(s_guid);
     }
 
+    [Theory]
+    [InlineData("true", typeof(bool))]
+    [InlineData("5", typeof(byte))]
+    [InlineData("300", typeof(int))]
+    [InlineData("3000000000", typeof(long))]
+    [InlineData("1.5", typeof(decimal))]
+    [InlineData("1e300", typeof(double))]
+    [InlineData("in-progress", typeof(TestEnum))]
+    [InlineData("5a7e939f-1b1c-4e6f-9f3c-2b2c5f6a7d8e", typeof(Guid))]
+    [InlineData("https://example.com/", typeof(Uri))]
+    [InlineData("other", typeof(string))]
+    public void Read_ManyCases_ReturnsMostSpecificCase(string value, Type expectedType)
+    {
+        // Act
+
+        ManyCases result = LiteralSerializer.Deserialize<ManyCases>(value);
+
+        // Assert
+
+        result.Value.Should().BeOfType(expectedType);
+        LiteralSerializer.Serialize(result).Should().NotBeEmpty();
+    }
+
+    [Theory]
+    [InlineData("in-progress", typeof(TestEnum))]
+    [InlineData("large", typeof(OtherEnum))]
+    [InlineData("other", typeof(TestExtensibleEnum))]
+    public void Read_EnumCases_ReturnsMostSpecificCase(string value, Type expectedType)
+    {
+        // Act
+
+        EnumCases result = LiteralSerializer.Deserialize<EnumCases>(value);
+
+        // Assert
+
+        result.Value.Should().BeOfType(expectedType);
+        LiteralSerializer.Serialize(result).Should().Be(value);
+    }
+
     [Fact]
     public void Read_NoMatchingCase_ThrowsFormatException()
     {
@@ -313,10 +353,10 @@ public class TypeUnionLiteralConverterTests
         InProgress
     }
 
-    // Written in the form generated from a union declaration
+    // Written in the form the compiler generates for a union declaration
 
     [Union]
-    [LiteralConverter(typeof(TypeUnionLiteralConverter<PetId, PetId.UnionCases>))]
+    [LiteralConverter(typeof(TypeUnionLiteralConverter<PetId>))]
     private readonly struct PetId : IUnion
     {
         public object? Value { get; }
@@ -324,19 +364,10 @@ public class TypeUnionLiteralConverterTests
         public PetId(Guid value) => Value = value;
 
         public PetId(long value) => Value = value;
-
-        internal readonly struct UnionCases : ITypeUnionCases<PetId>
-        {
-            public TypeUnionCase<PetId>[] Cases =>
-            [
-                new TypeUnionCase<PetId, long>(TypeUnionCaseKind.Number, "int64", static value => new PetId(value)),
-                new TypeUnionCase<PetId, Guid>(TypeUnionCaseKind.String, "uuid", static value => new PetId(value))
-            ];
-        }
     }
 
     [Union]
-    [LiteralConverter(typeof(TypeUnionLiteralConverter<DateOrTimestamp, DateOrTimestamp.UnionCases>))]
+    [LiteralConverter(typeof(TypeUnionLiteralConverter<DateOrTimestamp>))]
     private readonly struct DateOrTimestamp : IUnion
     {
         public object? Value { get; }
@@ -344,15 +375,65 @@ public class TypeUnionLiteralConverterTests
         public DateOrTimestamp(DateTime value) => Value = value;
 
         public DateOrTimestamp(DateTimeOffset value) => Value = value;
+    }
 
-        internal readonly struct UnionCases : ITypeUnionCases<DateOrTimestamp>
-        {
-            public TypeUnionCase<DateOrTimestamp>[] Cases =>
-            [
-                new TypeUnionCase<DateOrTimestamp, DateTime>(TypeUnionCaseKind.String, "date", static value => new DateOrTimestamp(value)),
-                new TypeUnionCase<DateOrTimestamp, DateTimeOffset>(TypeUnionCaseKind.String, "date-time", static value => new DateOrTimestamp(value))
-            ];
-        }
+    [LiteralConverter(typeof(EnumLiteralConverter<OtherEnum>))]
+    private enum OtherEnum
+    {
+        [EnumMember(Value = "large")]
+        Large
+    }
+
+    [LiteralConverter(typeof(ExtensibleEnumLiteralConverter<TestExtensibleEnum>))]
+    private readonly record struct TestExtensibleEnum(string Value) : IExtensibleEnum<TestExtensibleEnum>
+    {
+#if NET7_0_OR_GREATER
+        static TestExtensibleEnum IExtensibleEnum<TestExtensibleEnum>.Create(string value) => new(value);
+#endif
+    }
+
+    // The constructors are in the opposite of the order in which they must be tried, except for the enums
+    [Union]
+    [LiteralConverter(typeof(TypeUnionLiteralConverter<EnumCases>))]
+    private readonly struct EnumCases : IUnion
+    {
+        public object? Value { get; }
+
+        public EnumCases(string value) => Value = value;
+
+        public EnumCases(TestExtensibleEnum value) => Value = value;
+
+        public EnumCases(TestEnum value) => Value = value;
+
+        public EnumCases(OtherEnum value) => Value = value;
+    }
+
+    // The constructors are in the opposite of the order in which they must be tried
+    [Union]
+    [LiteralConverter(typeof(TypeUnionLiteralConverter<ManyCases>))]
+    private readonly struct ManyCases : IUnion
+    {
+        public object? Value { get; }
+
+        public ManyCases(string value) => Value = value;
+
+        public ManyCases(Uri value) => Value = value;
+
+        public ManyCases(Guid value) => Value = value;
+
+        public ManyCases(TestEnum value) => Value = value;
+
+        public ManyCases(double value) => Value = value;
+
+        public ManyCases(decimal value) => Value = value;
+
+        public ManyCases(long value) => Value = value;
+
+        public ManyCases(int value) => Value = value;
+
+        public ManyCases(byte value) => Value = value;
+
+        public ManyCases(bool value) => Value = value;
     }
 
     #endregion

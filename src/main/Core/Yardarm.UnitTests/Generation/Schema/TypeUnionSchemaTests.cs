@@ -21,55 +21,53 @@ namespace Yardarm.UnitTests.Generation.Schema;
 
 public class TypeUnionSchemaTests
 {
-    // The second array is the order in which the cases are tried when reading
-    public static TheoryData<string, string[], string[]> EligibleSchemas => new()
+    public static TheoryData<string, string[]> EligibleSchemas => new()
     {
         {
             """{ "oneOf": [{ "type": "string", "format": "uuid" }, { "type": "integer" }] }""",
-            ["System.Guid", "long"], ["long", "System.Guid"]
+            ["System.Guid", "long"]
         },
         {
             """{ "oneOf": [{ "type": "string" }, { "type": "number", "format": "integer" }] }""",
-            ["string", "int"], ["int", "string"]
+            ["string", "int"]
         },
         {
             """{ "oneOf": [{ "type": "string" }, { "type": "string", "format": "uri" }, { "type": "string", "format": "date" }] }""",
-            ["string", "System.Uri", "System.DateTime"], ["System.DateTime", "System.Uri", "string"]
+            ["string", "System.Uri", "System.DateTime"]
         },
         {
             """{ "oneOf": [{ "type": "number", "format": "float" }, { "type": "number" }, { "type": "integer" }, { "type": "integer", "format": "int32" }, { "type": "boolean" }] }""",
-            ["float", "double", "long", "int", "bool"], ["bool", "int", "long", "double", "float"]
+            ["float", "double", "long", "int", "bool"]
         },
         {
             """{ "type": ["string", "number"], "oneOf": [{ "type": "string", "format": "uuid" }, { "type": "integer" }] }""",
-            ["System.Guid", "long"], ["long", "System.Guid"]
+            ["System.Guid", "long"]
         },
         {
             """{ "oneOf": [{ "type": "null" }, { "type": "string" }, { "type": "integer" }] }""",
-            ["string", "long"], ["long", "string"]
+            ["string", "long"]
         },
         {
             """{ "oneOf": [{ "$ref": "#/components/schemas/Text" }, { "$ref": "#/components/schemas/Tag" }, { "$ref": "#/components/schemas/Size" }] }""",
-            ["string", "Yardarm.Sdk.Models.Tag", "Yardarm.Sdk.Models.Size"],
-            ["Yardarm.Sdk.Models.Size", "Yardarm.Sdk.Models.Tag", "string"]
+            ["string", "Yardarm.Sdk.Models.Tag", "Yardarm.Sdk.Models.Size"]
         },
         {
             """{ "type": ["number", "string"] }""",
-            ["string", "double"], ["double", "string"]
+            ["string", "double"]
         },
         {
             """{ "type": ["integer", "string", "null"], "format": "int32" }""",
-            ["string", "int"], ["int", "string"]
+            ["string", "int"]
         },
         {
             """{ "type": ["string", "integer"], "format": "uuid" }""",
-            ["System.Guid", "long"], ["long", "System.Guid"]
+            ["System.Guid", "long"]
         },
     };
 
     [Theory]
     [MemberData(nameof(EligibleSchemas))]
-    public async Task Generate_EligibleSchema_GeneratesUnion(string schemaJson, string[] expectedTypes, string[] expectedReadOrder)
+    public async Task Generate_EligibleSchema_GeneratesUnion(string schemaJson, string[] expectedTypes)
     {
         // Arrange
 
@@ -89,8 +87,6 @@ public class TypeUnionSchemaTests
         union.IsTypeUnion().Should().BeTrue();
         union.Identifier.ValueText.Should().Be("PetId");
         union.ParameterList!.Parameters.Select(p => p.Type!.ToString()).Should().Equal(expectedTypes);
-
-        GetReadOrder(union).Should().Equal(expectedReadOrder);
     }
 
     [Fact]
@@ -118,11 +114,9 @@ public class TypeUnionSchemaTests
         parsed.GetDiagnostics(TestContext.Current.CancellationToken).Should().BeEmpty();
         parsed.GetRoot(TestContext.Current.CancellationToken).DescendantNodes().OfType<UnionDeclarationSyntax>()
             .Should().ContainSingle();
-        source.Should().Contain("public union PetId(System.Guid, long)");
+        source.Should().Contain("public union PetId(System.Guid, long);");
         source.Should().Contain(
-            "new Yardarm.Sdk.Serialization.Literals.TypeUnionCase<PetId, long>(Yardarm.Sdk.Serialization.Literals.TypeUnionCaseKind.Number, null, static value => new PetId(value))");
-        source.Should().Contain(
-            "new Yardarm.Sdk.Serialization.Literals.TypeUnionCase<PetId, System.Guid>(Yardarm.Sdk.Serialization.Literals.TypeUnionCaseKind.String, \"uuid\", static value => new PetId(value))");
+            "typeof(Yardarm.Sdk.Serialization.Literals.Converters.TypeUnionLiteralConverter<PetId>), ConvertedType = typeof(PetId))");
     }
 
     [Theory]
@@ -171,11 +165,11 @@ public class TypeUnionSchemaTests
 
     [Theory]
     [MemberData(nameof(EligibleSchemas))]
-    public async Task Get_TypeUnionsNotEnabled_DoesNotGenerateUnion(string schemaJson, string[] expectedTypes, string[] expectedReadOrder)
+    public async Task Get_TypeUnionsNotEnabled_DoesNotGenerateUnion(string schemaJson, string[] expectedTypes)
     {
         // Arrange
 
-        _ = (expectedTypes, expectedReadOrder);
+        _ = expectedTypes;
         OpenApiDocument document = await LoadAsync(schemaJson);
 
         // Act
@@ -309,7 +303,6 @@ public class TypeUnionSchemaTests
         // Assert
 
         union.ParameterList!.Parameters.Select(p => p.Type!.ToString()).Should().Equal("string", "global::NodaTime.LocalDate");
-        GetReadOrder(union).Should().Equal("global::NodaTime.LocalDate", "string");
     }
 
     [Theory]
@@ -392,13 +385,6 @@ public class TypeUnionSchemaTests
         buildUri.Should().Contain("SerializeProperty(Filter.Id,");
         buildUri.Should().NotContain("Filter.Other");
     }
-
-    // Reads the type argument for the case from each TypeUnionCase<TUnion, TCase>
-    private static IEnumerable<string> GetReadOrder(UnionDeclarationSyntax union) =>
-        union.DescendantNodes().OfType<ObjectCreationExpressionSyntax>()
-            .Select(p => p.Type).OfType<QualifiedNameSyntax>()
-            .Select(p => p.Right).OfType<GenericNameSyntax>()
-            .Select(p => p.TypeArgumentList.Arguments[1].ToString());
 
     private static ITypeGenerator GetGenerator(OpenApiDocument document, IServiceProvider services) =>
         services.GetRequiredService<ITypeGeneratorRegistry<IOpenApiSchema>>()

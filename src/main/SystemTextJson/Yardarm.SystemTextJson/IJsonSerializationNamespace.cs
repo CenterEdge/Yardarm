@@ -22,7 +22,7 @@ public interface IJsonSerializationNamespace
 
     TypeSyntax JsonExternallyDiscriminatedUnionConverterName(TypeSyntax schemaType);
 
-    TypeSyntax JsonTypeUnionConverterName(TypeSyntax schemaType, TypeSyntax casesType) =>
+    TypeSyntax JsonTypeUnionConverterName(TypeSyntax schemaType) =>
         QualifiedName(Name, GenericName(Identifier("JsonTypeUnionConverter"),
-            TypeArgumentList(SeparatedList([schemaType, casesType]))));
+            TypeArgumentList(SingletonSeparatedList(schemaType))));
 }

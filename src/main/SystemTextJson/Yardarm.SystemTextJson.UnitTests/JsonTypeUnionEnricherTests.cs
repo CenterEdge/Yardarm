@@ -58,6 +58,6 @@ public class JsonTypeUnionEnricherTests
 
         result.AttributeLists.SelectMany(p => p.Attributes).Select(p => p.NormalizeWhitespace().ToString())
             .Should().ContainSingle(p => p.Contains("JsonConverter"))
-            .Which.Should().Contain(".JsonTypeUnionConverter<PetId, PetId.__UnionCases>)");
+            .Which.Should().Contain(".JsonTypeUnionConverter<PetId>)");
     }
 }

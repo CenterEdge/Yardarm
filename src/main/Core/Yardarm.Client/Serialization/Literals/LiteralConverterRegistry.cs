@@ -101,6 +101,23 @@ public sealed class LiteralConverterRegistry
         return false;
     }
 
+    /// <summary>
+    /// Gets a registered converter for a type which is only known at runtime.
+    /// </summary>
+    /// <param name="type">Type of the converter to get.</param>
+    /// <returns>The registered converter.</returns>
+    /// <exception cref="KeyNotFoundException">No converter is registered for the type.</exception>
+    internal LiteralConverter Get(Type type)
+    {
+        LiteralConverter? converter = _dynamicConverters.GetOrAdd(type, CreateConverterDelegate);
+        if (converter is null)
+        {
+            ThrowHelper.ThrowKeyNotFoundException();
+        }
+
+        return converter;
+    }
+
     // Cache the delegate for reuse
     private Func<Type, LiteralConverter?> CreateConverterDelegate => field ??= CreateConverter;
 

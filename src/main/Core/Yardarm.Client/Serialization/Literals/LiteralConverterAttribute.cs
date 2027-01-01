@@ -20,17 +20,6 @@ internal class LiteralConverterAttribute : Attribute
     public Type ConverterType { get; }
 
     /// <summary>
-    /// Gets or sets the type this attribute is applied to. This is only required if the converter uses reflection to
-    /// access the public constructors of the type.
-    /// </summary>
-    /// <remarks>
-    /// Native AOT ignores <see cref="DynamicallyAccessedMembersAttribute"/> on the type parameter of a converter which is
-    /// only referenced by <see cref="ConverterType"/>, without a warning, so this is what preserves the constructors.
-    /// </remarks>
-    [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)]
-    public Type? ConvertedType { get; set; }
-
-    /// <summary>
     /// Initializes a new instance of the <see cref="LiteralConverterAttribute"/> class with the specified converter type.
     /// </summary>
     /// <param name="converterType">The type of the literal converter to use. The type must be a <see cref="LiteralConverter"/> for the type this attribute is applied to and have a public parameterless constructor.</param>

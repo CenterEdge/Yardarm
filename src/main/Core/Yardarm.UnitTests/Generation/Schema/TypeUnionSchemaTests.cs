@@ -114,9 +114,9 @@ public class TypeUnionSchemaTests
         parsed.GetDiagnostics(TestContext.Current.CancellationToken).Should().BeEmpty();
         parsed.GetRoot(TestContext.Current.CancellationToken).DescendantNodes().OfType<UnionDeclarationSyntax>()
             .Should().ContainSingle();
-        source.Should().Contain("public union PetId(System.Guid, long);");
+        source.Should().Contain("public union PetId(System.Guid, long) : Yardarm.Sdk.Serialization.Literals.ITypeUnion<PetId>;");
         source.Should().Contain(
-            "typeof(Yardarm.Sdk.Serialization.Literals.Converters.TypeUnionLiteralConverter<PetId>), ConvertedType = typeof(PetId))");
+            "typeof(Yardarm.Sdk.Serialization.Literals.Converters.TypeUnionLiteralConverter<PetId>))");
     }
 
     [Theory]

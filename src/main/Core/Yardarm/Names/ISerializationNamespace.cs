@@ -29,6 +29,10 @@ namespace Yardarm.Names
         NameSyntax ExtensibleEnumLiteralConverter(TypeSyntax enumType);
         NameSyntax MultipartFormDataSerializationData(TypeSyntax type);
         NameSyntax MultipartPropertyInfo(TypeSyntax type);
+        NameSyntax ITypeUnion(TypeSyntax unionType) =>
+            QualifiedName(QualifiedName(Name, IdentifierName("Literals")),
+                GenericName(Identifier("ITypeUnion"),
+                    TypeArgumentList(SingletonSeparatedList(unionType))));
         NameSyntax TypeUnionLiteralConverter(TypeSyntax unionType) =>
             QualifiedName(
                 QualifiedName(QualifiedName(Name, IdentifierName("Literals")), IdentifierName("Converters")),

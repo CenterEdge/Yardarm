@@ -22,7 +22,7 @@ namespace RootNamespace.Serialization.Json;
 /// <typeparam name="TUnion">Type of the union.</typeparam>
 internal sealed class JsonTypeUnionConverter<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] TUnion>
     : JsonConverter<TUnion>
-    where TUnion : struct, IUnion
+    where TUnion : struct, ITypeUnion<TUnion>
 {
     private readonly TypeUnionCase<TUnion>[] _cases = TypeUnionCase<TUnion>.GetCases();
 

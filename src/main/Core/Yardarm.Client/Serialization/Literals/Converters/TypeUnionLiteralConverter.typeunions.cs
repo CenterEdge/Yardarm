@@ -13,7 +13,7 @@ namespace RootNamespace.Serialization.Literals.Converters;
 /// <typeparam name="TUnion">Type of the union.</typeparam>
 internal sealed class TypeUnionLiteralConverter<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] TUnion>
     : ValueTypeLiteralConverter<TUnion>
-    where TUnion : struct, IUnion
+    where TUnion : struct, ITypeUnion<TUnion>
 {
     private readonly TypeUnionCase<TUnion>[] _cases = TypeUnionCase<TUnion>.GetCases();
 

@@ -190,7 +190,7 @@ public class JsonTypeUnionConverterTests
 
     [Union]
     [JsonConverter(typeof(JsonTypeUnionConverter<PetId>))]
-    private readonly struct PetId : IUnion
+    private readonly struct PetId : ITypeUnion<PetId>
     {
         public object? Value { get; }
 
@@ -201,7 +201,7 @@ public class JsonTypeUnionConverterTests
 
     [Union]
     [JsonConverter(typeof(JsonTypeUnionConverter<UriOrNumber>))]
-    private readonly struct UriOrNumber : IUnion
+    private readonly struct UriOrNumber : ITypeUnion<UriOrNumber>
     {
         public object? Value { get; }
 
@@ -212,7 +212,7 @@ public class JsonTypeUnionConverterTests
 
     [Union]
     [JsonConverter(typeof(JsonTypeUnionConverter<TestUnion>))]
-    private readonly struct TestUnion : IUnion
+    private readonly struct TestUnion : ITypeUnion<TestUnion>
     {
         public object? Value { get; }
 

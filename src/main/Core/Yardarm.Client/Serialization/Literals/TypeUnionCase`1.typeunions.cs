@@ -15,10 +15,10 @@ namespace RootNamespace.Serialization.Literals;
 /// <remarks>
 /// The cases are found using the public constructors of the union, since the compiler adds one for each case. The
 /// <see cref="DynamicallyAccessedMembersAttribute"/> on <typeparamref name="TUnion"/> preserves them when trimming, and
-/// <see cref="LiteralConverterAttribute.ConvertedType"/> preserves them for Native AOT.
+/// <see cref="ITypeUnion{TSelf}"/> preserves them for Native AOT.
 /// </remarks>
 internal sealed class TypeUnionCase<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] TUnion>
-    where TUnion : struct, IUnion
+    where TUnion : struct, ITypeUnion<TUnion>
 {
     private readonly Type _type;
     private readonly LiteralSchemaFormat _format;

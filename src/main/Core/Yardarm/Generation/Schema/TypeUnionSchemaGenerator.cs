@@ -120,15 +120,7 @@ internal class TypeUnionSchemaGenerator(
             attributeLists: SingletonList(AttributeList(SingletonSeparatedList(
                 Attribute(
                     serializationNamespace.LiteralConverterAttribute,
-                    AttributeArgumentList(SeparatedList(
-                    [
-                        AttributeArgument(TypeOfExpression(converterName)),
-                        // Preserves the constructors of the union, which the converters use to find its cases, for Native AOT
-                        AttributeArgument(
-                            NameEquals(IdentifierName("ConvertedType")),
-                            nameColon: null,
-                            TypeOfExpression(unionName))
-                    ]))))
+                    AttributeArgumentList(SingletonSeparatedList(AttributeArgument(TypeOfExpression(converterName))))))
                 ).WithTrailingTrivia(ElasticCarriageReturnLineFeed)),
             modifiers: TokenList(Token(SyntaxKind.PublicKeyword)),
             keyword: Token(SyntaxKind.UnionKeyword),
@@ -140,7 +132,8 @@ internal class TypeUnionSchemaGenerator(
                 type: p,
                 identifier: MissingToken(SyntaxKind.IdentifierToken),
                 @default: null)))),
-            baseList: null,
+            baseList: BaseList(SingletonSeparatedList<BaseTypeSyntax>(
+                SimpleBaseType(serializationNamespace.ITypeUnion(unionName)))),
             constraintClauses: default,
             openBraceToken: default,
             members: default,

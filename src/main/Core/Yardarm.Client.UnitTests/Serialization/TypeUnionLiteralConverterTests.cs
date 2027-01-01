@@ -357,7 +357,7 @@ public class TypeUnionLiteralConverterTests
 
     [Union]
     [LiteralConverter(typeof(TypeUnionLiteralConverter<PetId>))]
-    private readonly struct PetId : IUnion
+    private readonly struct PetId : ITypeUnion<PetId>
     {
         public object? Value { get; }
 
@@ -368,7 +368,7 @@ public class TypeUnionLiteralConverterTests
 
     [Union]
     [LiteralConverter(typeof(TypeUnionLiteralConverter<DateOrTimestamp>))]
-    private readonly struct DateOrTimestamp : IUnion
+    private readonly struct DateOrTimestamp : ITypeUnion<DateOrTimestamp>
     {
         public object? Value { get; }
 
@@ -395,7 +395,7 @@ public class TypeUnionLiteralConverterTests
     // The constructors are in the opposite of the order in which they must be tried, except for the enums
     [Union]
     [LiteralConverter(typeof(TypeUnionLiteralConverter<EnumCases>))]
-    private readonly struct EnumCases : IUnion
+    private readonly struct EnumCases : ITypeUnion<EnumCases>
     {
         public object? Value { get; }
 
@@ -411,7 +411,7 @@ public class TypeUnionLiteralConverterTests
     // The constructors are in the opposite of the order in which they must be tried
     [Union]
     [LiteralConverter(typeof(TypeUnionLiteralConverter<ManyCases>))]
-    private readonly struct ManyCases : IUnion
+    private readonly struct ManyCases : ITypeUnion<ManyCases>
     {
         public object? Value { get; }
 
